@@ -30,7 +30,9 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL; 
   
+
   // Automatically scroll to the bottom when messages update
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -70,7 +72,7 @@ export default function ChatPage() {
     setIsLoading(true);
     
     try {
-      const response = await fetch("http://localhost:8000/api/cre-agent", {
+      const response = await fetch(`${apiUrl}/api/cre-agent`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

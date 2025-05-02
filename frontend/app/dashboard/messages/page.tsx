@@ -96,7 +96,7 @@ export default function MessagesPage() {
   const [totalMessages, setTotalMessages] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const messagesPerPage = 50;
-
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   // Group messages into user-bot pairs
   const groupMessagesIntoPairs = (messages: Message[]): MessagePair[] => {
     const pairs: MessagePair[] = [];
@@ -156,7 +156,7 @@ export default function MessagesPage() {
       
       // When searching or filtering, use the in-memory filtering approach
       if (searchQuery || roleFilter !== "all") {
-        const response = await fetch("http://localhost:8000/api/recent-messages?limit=300");
+        const response = await fetch(`${apiUrl}/api/recent-messages?limit=300`);
         
         if (!response.ok) {
           throw new Error("Failed to fetch messages");
@@ -174,7 +174,7 @@ export default function MessagesPage() {
         setFilteredPairs(pairs);
       } else {
         // Use server-side pagination when not filtering
-        const response = await fetch(`http://localhost:8000/api/messages?page=${page}&limit=${messagesPerPage * 2}`);
+        const response = await fetch(`${apiUrl}/api/messages?page=${page}&limit=${messagesPerPage * 2}`);
         
         if (!response.ok) {
           throw new Error("Failed to fetch messages");
@@ -212,7 +212,7 @@ export default function MessagesPage() {
     try {
       setIsClearing(true);
       
-      const response = await fetch("http://localhost:8000/api/clear-messages", {
+        const response = await fetch(`${apiUrl}/api/clear-messages`, {
         method: "POST",
       });
       

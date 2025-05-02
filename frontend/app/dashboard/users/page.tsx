@@ -58,13 +58,14 @@ export default function UsersPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
   const [isBlocking, setIsBlocking] = useState(false);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await fetch("http://localhost:8000/api/users");
+      const response = await fetch(`${apiUrl}/api/users`);
       
       if (!response.ok) {
         throw new Error("Failed to fetch users");
@@ -87,7 +88,7 @@ export default function UsersPage() {
     try {
       setIsBlocking(true);
       
-      const response = await fetch(`http://localhost:8000/api/users/${userId}/toggle-block`, {
+        const response = await fetch(`${apiUrl}/api/users/${userId}/toggle-block`, {
         method: "POST",
         headers: {
           'Content-Type': 'application/json',

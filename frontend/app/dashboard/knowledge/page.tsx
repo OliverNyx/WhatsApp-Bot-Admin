@@ -65,6 +65,7 @@ export default function KnowledgePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL; 
 
   // Load existing files (this would typically come from an API)
   useEffect(() => {
@@ -170,7 +171,7 @@ export default function KnowledgePage() {
         });
       }, 300);
       
-      const response = await fetch("http://localhost:8000/api/admin/vector-store/upload", {
+      const response = await fetch(`${apiUrl}/api/admin/vector-store/upload`, {
         method: "POST",
         body: formData,
       });

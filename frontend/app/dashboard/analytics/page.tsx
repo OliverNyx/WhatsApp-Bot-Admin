@@ -346,8 +346,9 @@ export default function AnalyticsPage() {
     try {
       setIsRefreshing(true);
       setError(null);
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-      const response = await fetch(`http://localhost:8000/api/performance-stats?period=${days}`);
+      const response = await fetch(`${apiUrl}/api/performance-stats?period=${days}`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch performance stats");

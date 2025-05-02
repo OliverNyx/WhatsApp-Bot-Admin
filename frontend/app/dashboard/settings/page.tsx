@@ -97,7 +97,7 @@ export default function SettingsPage() {
       isActive: false,
     },
   ]);
-  
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   const [settings, setSettings] = useState<BotSettings>({
     botName: "WhatsApp Assistant",
     welcomeMessage: "Hello! How can I help you today?",
@@ -131,7 +131,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await fetch("http://localhost:8000/api/settings");
+        const response = await fetch(`${apiUrl}/api/settings`);
         if (!response.ok) {
           throw new Error("Failed to fetch settings");
         }
@@ -179,7 +179,7 @@ export default function SettingsPage() {
       setIsSaving(true);
       
       // Save general settings
-      const generalResponse = await fetch("http://localhost:8000/api/settings/general", {
+      const generalResponse = await fetch(`${apiUrl}/api/settings/general`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -197,7 +197,7 @@ export default function SettingsPage() {
       }
       
       // Save AI settings
-      const aiResponse = await fetch("http://localhost:8000/api/settings/ai", {
+      const aiResponse = await fetch(`${apiUrl}/api/settings/ai`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -214,7 +214,7 @@ export default function SettingsPage() {
       }
       
       // Save advanced settings
-      const advancedResponse = await fetch("http://localhost:8000/api/settings/advanced", {
+      const advancedResponse = await fetch(`${apiUrl}/api/settings/advanced`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

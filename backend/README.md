@@ -36,16 +36,38 @@ npm install
 
 3. Create a `.env` file in the root directory with the following variables:
 
-```
-OPENAI_API_KEY=your_openai_api_key
+#JWT SECRET
+JWT_SECRET_KEY=
+
+#OPENAI API KEYs
+OPENAI_API_KEY=
+
+# SUPABASE API KEYs
+
+SUPABASE_URL=
+SUPABASE_SERVICE_KEY=
+SUPABASE_ANON_KEY=
+SUPABASE_PRIVATE_KEY=
+
+# Connect to Supabase via connection pooling with Supavisor.
+
+DATABASE_URL=
+
+# Direct connection to the database. Used for migrations.
+
+DIRECT_URL=
+
+TAVILY_API_KEY=
+
 PORT=8000
-```
+
+````
 
 4. Start the server
 
 ```bash
 npm start
-```
+````
 
 5. Access the admin dashboard at `http://localhost:8000`
 

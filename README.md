@@ -61,27 +61,6 @@ npm install
 Create a `.env` file in the backend directory with the following:
 
 ```
-# Database
-MONGODB_URI=mongodb://localhost:27017/whatsapp-bot
-
-# OpenAI API
-OPENAI_API_KEY=your-openai-api-key
-
-# Server
-PORT=3001
-NODE_ENV=development
-```
-
-3. Set up the frontend:
-
-```bash
-cd ../frontend
-npm install
-```
-
-Create a `.env.local` file in the frontend directory with:
-
-```
 #JWT SECRET
 JWT_SECRET_KEY=
 
@@ -101,6 +80,20 @@ DATABASE_URL=
 DIRECT_URL=
 
 TAVILY_API_KEY=
+PORT=8000
+```
+
+3. Set up the frontend:
+
+```bash
+cd ../frontend
+npm install
+```
+
+Create a `.env.local` file in the frontend directory with:
+
+```
+NEXT_PUBLIC_API_URL=
 
 ```
 

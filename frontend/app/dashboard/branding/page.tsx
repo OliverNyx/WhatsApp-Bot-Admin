@@ -63,6 +63,7 @@ export default function BrandingPage() {
     fontFamily: "Inter",
   });
   
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;   
   // Preview state
   const [previewLogo, setPreviewLogo] = useState<string | null>(null);
   
@@ -70,7 +71,7 @@ export default function BrandingPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await fetch("http://localhost:8000/api/settings");
+        const response = await fetch(`${apiUrl}/api/settings`);
         if (!response.ok) {
           throw new Error("Failed to fetch settings");
         }
@@ -102,7 +103,7 @@ export default function BrandingPage() {
     try {
       setIsSaving(true);
       
-      const response = await fetch("http://localhost:8000/api/branding/company-info", {
+      const response = await fetch(`${apiUrl}/api/branding/company-info`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
