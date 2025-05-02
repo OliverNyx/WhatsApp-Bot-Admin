@@ -22,23 +22,27 @@ A customizable WhatsApp bot with an admin dashboard that can be white-labeled fo
 ### Installation
 
 1. Clone the repository
+
 ```bash
-git clone https://github.com/yourusername/whatsapp-bot.git
+git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
 cd whatsapp-bot
 ```
 
 2. Install dependencies
+
 ```bash
 npm install
 ```
 
 3. Create a `.env` file in the root directory with the following variables:
+
 ```
 OPENAI_API_KEY=your_openai_api_key
 PORT=8000
 ```
 
 4. Start the server
+
 ```bash
 npm start
 ```
@@ -69,6 +73,7 @@ The admin dashboard allows you to:
 3. The bot will now respond to messages sent to your WhatsApp number
 
 For testing, you can send messages to yourself with the prefix `!bot`, for example:
+
 ```
 !bot Hello, how are you?
 ```

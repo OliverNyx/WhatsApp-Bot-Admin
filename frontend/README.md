@@ -29,7 +29,7 @@ A modern admin dashboard for managing an AI-powered WhatsApp Bot service. Built 
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/whatsapp-bot.git
+git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
 cd whatsapp-bot
 ```
 

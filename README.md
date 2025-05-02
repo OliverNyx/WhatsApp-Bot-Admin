@@ -47,7 +47,7 @@ This project consists of two main components:
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/whatsapp-bot.git
+git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
 cd whatsapp-bot
 ```
 
@@ -195,4 +195,4 @@ The frontend is optimized for deployment on Vercel:
 
 ## 🤝 Support
 
-For support, email support@whatsappbot.com or open an issue in the GitHub repository.
+For support, email raheesahmed256@gmail.com or open an issue in the GitHub repository.
