@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import qrcode from "qrcode";
 import multer from "multer";
 import http from "http";
+import { v4 as uuidv4 } from "uuid";
 import { initializeSocketIO } from "./socket_service.js";
 // Get the directory name in ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -19,6 +20,8 @@ import { runAgent } from "./agent/whatsappAgent.js";
 import { getSystemPrompt } from "./utils/system-prompt.js";
 // Import vector store functions
 import { createVectorStore } from "./vectorstore/create_vector_store.js";
+// Import supabase client
+import { supabaseClient } from "./utils/supabase.js";
 // Import WhatsApp service
 import {
   startWhatsAppBot,
@@ -303,12 +306,29 @@ app.post(
       const filePath = file.path;
       const fileName = file.originalname;
       const fileType = path.extname(fileName).substring(1); // Remove the dot from extension
+      const fileSize = formatFileSize(file.size);
+      const fileId = uuidv4(); // Generate a unique ID for this file
 
       console.log(`Processing file: ${fileName} (${fileType}) at ${filePath}`);
 
       try {
-        // Create vector store using the unified function
-        const { chunkCount } = await createVectorStore(filePath, fileType);
+        // Generate metadata for the file
+        const fileMetadata = {
+          source: fileName,
+          originalFilename: fileName,
+          file_id: fileId,
+          fileType: fileType,
+          fileSize: fileSize,
+          createdAt: new Date().toISOString().split("T")[0],
+          uploadedBy: "admin",
+        };
+
+        // Create vector store using the unified function with enhanced metadata
+        const { chunkCount } = await createVectorStore(
+          filePath,
+          fileType,
+          fileMetadata
+        );
 
         // Clean up the temporary file
         fs.unlinkSync(filePath);
@@ -317,6 +337,7 @@ app.post(
           success: true,
           message: `File ${fileName} successfully processed and added to vector store`,
           chunks: chunkCount,
+          fileId: fileId,
         });
       } catch (error) {
         console.error("Error processing file:", error);
@@ -349,7 +370,178 @@ app.post(
     }
   }
 );
-// These routes are now defined elsewhere in the file
+
+// Helper function to format file size
+function formatFileSize(bytes) {
+  if (bytes === 0) return "0 Bytes";
+
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+}
+
+// Add a new endpoint to get all documents from the vector store
+app.get("/api/admin/vector-store/documents", async (req, res) => {
+  try {
+    console.log("Fetching documents from vector store...");
+
+    // Get query parameters for pagination and filtering
+    const { page = 1, limit = 50, search = "" } = req.query;
+    const offset = (page - 1) * limit;
+
+    let query = supabaseClient
+      .from("documents")
+      .select("id, content, metadata", { count: "exact" });
+
+    // If search term is provided, filter by content
+    if (search) {
+      query = query.ilike("content", `%${search}%`);
+    }
+
+    // Get paginated results
+    const { data, error, count } = await query
+      .order("id", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error("Error fetching documents:", error);
+      return res.status(500).json({ success: false, error: error.message });
+    }
+
+    // Process the documents to get file information
+    const processedDocuments = processDocumentsForClient(data);
+
+    return res.status(200).json({
+      success: true,
+      documents: processedDocuments,
+      total: count,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(count / limit),
+    });
+  } catch (error) {
+    console.error("Error in get documents API:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Add a new endpoint to delete a document from the vector store
+app.delete("/api/admin/vector-store/documents/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    console.log(`Deleting document with ID: ${id}`);
+
+    // Try different approaches to delete all related chunks
+
+    // First attempt: Try to find and delete by direct ID
+    const { data: documentsById, error: idError } = await supabaseClient
+      .from("documents")
+      .delete()
+      .eq("id", id)
+      .select("id");
+
+    if (idError) {
+      console.error("Error deleting document by ID:", idError);
+      // Continue with other methods, don't return error yet
+    } else if (documentsById && documentsById.length > 0) {
+      console.log(`Successfully deleted document by ID: ${id}`);
+    }
+
+    // Second attempt: Try to find and delete by file_id in metadata
+    const { data: documentsByFileId, error: fileIdError } = await supabaseClient
+      .from("documents")
+      .delete()
+      .eq("metadata->>file_id", id)
+      .select("id");
+
+    if (fileIdError) {
+      console.error("Error deleting documents by file_id:", fileIdError);
+      // Continue trying other methods
+    } else if (documentsByFileId && documentsByFileId.length > 0) {
+      console.log(
+        `Successfully deleted ${documentsByFileId.length} documents by file_id: ${id}`
+      );
+      return res.status(200).json({
+        success: true,
+        message: `Successfully deleted ${documentsByFileId.length} document chunks`,
+        deletedCount: documentsByFileId.length,
+      });
+    }
+
+    // If we got here, at least one of the methods may have worked
+    return res.status(200).json({
+      success: true,
+      message: "Document deletion completed",
+      deletedCountById: documentsById?.length || 0,
+    });
+  } catch (error) {
+    console.error("Error in delete document API:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Helper function to process documents for client
+function processDocumentsForClient(documents) {
+  // Group documents by source file using metadata
+  const fileGroups = {};
+
+  documents.forEach((doc) => {
+    const metadata = doc.metadata || {};
+
+    // First try to get the original filename
+    let originalFilename = metadata.originalFilename || metadata.filename || "";
+
+    // Get source filename from various metadata fields
+    let sourceFile =
+      metadata.source || metadata.file_path || metadata.url || "unknown";
+
+    // Extract filename from path if needed
+    const pathFilename = sourceFile ? sourceFile.split("/").pop() : "";
+
+    // Use the best available name
+    const filename =
+      originalFilename || metadata.title || pathFilename || "Unknown";
+
+    // Determine file type based on extension or metadata
+    let fileType = "txt";
+    if (filename && filename.includes(".")) {
+      fileType = filename.split(".").pop().toLowerCase();
+    } else if (metadata.file_type) {
+      fileType = metadata.file_type.toLowerCase();
+    }
+
+    // Create a unique identifier for the source file
+    // This helps group chunks from the same file together
+    const fileKey = metadata.file_id || sourceFile;
+
+    if (!fileGroups[fileKey]) {
+      // Create a new file entry if this is the first chunk we've seen
+      fileGroups[fileKey] = {
+        id: metadata.file_id || doc.id, // Use file_id from metadata if available
+        name: filename,
+        type: fileType,
+        size: metadata.fileSize || metadata.size || "?",
+        uploadDate:
+          metadata.createdAt ||
+          metadata.created_at ||
+          metadata.upload_date ||
+          new Date().toISOString().split("T")[0],
+        chunks: 1,
+        status: "complete",
+      };
+    } else {
+      // Increment chunk count for existing file entry
+      fileGroups[fileKey].chunks++;
+    }
+  });
+
+  return Object.values(fileGroups);
+}
 
 // Authentication routes
 app.post("/api/auth/login", (req, res) => {

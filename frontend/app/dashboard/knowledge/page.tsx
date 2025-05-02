@@ -23,6 +23,7 @@ import {
   FilePlus2,
   FileSpreadsheet,
   Loader2,
+  MessageSquare,
   RefreshCw,
   Search,
   Trash2,
@@ -30,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 // File type icons mapping
 const fileTypeIcons: Record<string, React.ReactNode> = {
@@ -64,52 +66,69 @@ export default function KnowledgePage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL; 
 
-  // Load existing files (this would typically come from an API)
+  // Load existing files from the vector store API
   useEffect(() => {
-    // Simulating API call to get existing files
-    setTimeout(() => {
-      // This is sample data - in a real implementation, you would fetch from your backend
-      const sampleFiles: UploadedFile[] = [
-        {
-          id: "1",
-          name: "product-documentation.pdf",
-          type: "pdf",
-          size: "2.4 MB",
-          uploadDate: "2023-05-15",
-          chunks: 42,
-          status: "complete",
-        },
-        {
-          id: "2",
-          name: "customer-faqs.txt",
-          type: "txt",
-          size: "128 KB",
-          uploadDate: "2023-05-20",
-          chunks: 15,
-          status: "complete",
-        },
-        {
-          id: "3",
-          name: "pricing-table.csv",
-          type: "csv",
-          size: "56 KB",
-          uploadDate: "2023-06-01",
-          chunks: 8,
-          status: "complete",
-        },
-      ];
-      setUploadedFiles(sampleFiles);
-      setIsLoading(false);
-    }, 1000);
+    fetchDocuments();
   }, []);
 
+  // Function to fetch documents from the backend
+  const fetchDocuments = async (search?: string) => {
+    setIsLoading(true);
+    setIsError(false);
+    setErrorMessage('');
+    
+    try {
+      // Default to page 1 with 50 results
+      const searchQuery = search ? `&search=${encodeURIComponent(search)}` : '';
+      const response = await fetch(`${apiUrl}/api/admin/vector-store/documents?page=1&limit=50${searchQuery}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        setUploadedFiles(data.documents);
+      } else {
+        throw new Error(data.error || 'Failed to fetch documents');
+      }
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+      setIsError(true);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      setErrorMessage(errorMsg);
+      toast.error(`Error loading documents: ${errorMsg}`);
+      // Set empty array to avoid showing dummy data
+      setUploadedFiles([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Filter files based on search query
-  const filteredFiles = uploadedFiles.filter(file => 
-    file.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Update to search on server side when user stops typing
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      if (searchQuery) {
+        fetchDocuments(searchQuery);
+      } else if (searchQuery === '') {
+        // Only fetch all documents if search query is explicitly empty
+        fetchDocuments();
+      }
+    }, 500); // 500ms delay after typing stops
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
+
+  // No longer need local filtering since we're using server-side search
+  const filteredFiles = uploadedFiles;
 
   // Handle file selection
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -187,20 +206,12 @@ export default function KnowledgePage() {
       const responseData = await response.json();
       
       if (responseData.success) {
-        // Update the temporary file with real data
-        setUploadedFiles(prev => 
-          prev.map(f => 
-            f.id === tempId 
-              ? {
-                  ...f,
-                  chunks: responseData.chunks || 0,
-                  status: "complete" as const,
-                }
-              : f
-          )
-        );
-        
+        // Instead of updating the temporary record, fetch the actual records from the server
         toast.success(`File "${file.name}" uploaded and processed successfully`);
+        // Add a small delay to ensure the backend has fully processed the file
+        setTimeout(() => {
+          fetchDocuments();
+        }, 500);
       } else {
         throw new Error(responseData.error || "Failed to process file");
       }
@@ -239,13 +250,40 @@ export default function KnowledgePage() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  // Simulate deleting a file (in a real app, this would call your backend API)
-  const handleDeleteFile = (id: string) => {
+  // Delete a file and all its chunks
+  const handleDeleteFile = async (id: string) => {
     // Show confirmation dialog
     if (window.confirm("Are you sure you want to delete this file? This action cannot be undone.")) {
-      // In a real app, you would call your API to delete the file from the vector store
-      setUploadedFiles(prev => prev.filter(file => file.id !== id));
-      toast.success("File removed from knowledge base");
+      try {
+        setIsLoading(true);
+        const response = await fetch(`${apiUrl}/api/admin/vector-store/documents/${id}`, {
+          method: 'DELETE',
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to delete file");
+        }
+        
+        // Remove file from state
+        setUploadedFiles(prev => prev.filter(file => file.id !== id));
+        
+        // Show success message with additional information if available
+        const message = data.deletedCount 
+          ? `File removed with ${data.deletedCount} chunks deleted` 
+          : "File removed from knowledge base";
+          
+        toast.success(message);
+        
+        // Refresh the document list to ensure UI is in sync with backend
+        await fetchDocuments();
+      } catch (error) {
+        console.error("Delete error:", error);
+        toast.error(`Error deleting file: ${error instanceof Error ? error.message : "Unknown error"}`);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -298,6 +336,31 @@ export default function KnowledgePage() {
               {isLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : isError ? (
+                <div className="flex flex-col items-center justify-center p-8 text-center border border-dashed rounded-lg bg-red-50 dark:bg-red-950/20">
+                  <div className="mb-4 p-3 rounded-full bg-red-100 dark:bg-red-900/30">
+                    <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
+                  </div>
+                  <h3 className="text-lg font-medium mb-1 text-red-700 dark:text-red-400">Connection Error</h3>
+                  <p className="text-red-600 dark:text-red-400 max-w-md mb-4">
+                    {errorMessage || "There was an error connecting to the knowledge base. Please try again."}
+                  </p>
+                  <div className="flex space-x-3">
+                    <Button 
+                      onClick={() => fetchDocuments()} 
+                      variant="outline"
+                      className="gap-2 border-red-200 bg-red-100 hover:bg-red-200 dark:border-red-800 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                      Try Again
+                    </Button>
+                    
+                    <Button onClick={handleUploadClick} className="gap-2">
+                      <Upload className="h-4 w-4" />
+                      Upload Document
+                    </Button>
+                  </div>
                 </div>
               ) : filteredFiles.length > 0 ? (
                 <div className="rounded-md border">
@@ -360,22 +423,46 @@ export default function KnowledgePage() {
                   </Table>
                 </div>
               ) : (
-                <div className="text-center py-12 border rounded-md">
-                  <FilePlus2 className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <div className="flex flex-col items-center justify-center p-8 text-center border border-dashed rounded-lg bg-muted/50">
+                  <div className="mb-4 p-3 rounded-full bg-background border">
+                    <FilePlus2 className="h-10 w-10 text-muted-foreground" />
+                  </div>
                   <h3 className="text-lg font-medium mb-1">No documents found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    {searchQuery 
-                      ? "No documents match your search criteria." 
-                      : "Upload some documents to enhance your bot's knowledge."}
+                  <p className="text-muted-foreground max-w-md mb-4">
+                    {searchQuery
+                    ? "No documents match your search criteria."
+                    : "Upload some documents to enhance your bot's knowledge."}
                   </p>
-                  {searchQuery && (
-                    <Button 
-                      variant="outline" 
-                      onClick={() => setSearchQuery("")}
-                    >
-                      Clear Search
+                  <div className="flex items-center space-x-2">
+                    <Button disabled={isUploading} onClick={handleUploadClick} className="gap-2">
+                      <Upload className="h-4 w-4" />
+                      Upload Document
                     </Button>
-                  )}
+                    
+                    <Link href="/dashboard/chat">
+                      <Button variant="outline" className="gap-2">
+                        <MessageSquare className="h-4 w-4" />
+                        Test Knowledge
+                      </Button>
+                    </Link>
+                    
+                    {isLoading && (
+                      <Button variant="ghost" size="icon" disabled>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </Button>
+                    )}
+                    
+                    {!isLoading && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => fetchDocuments()}
+                        title="Refresh documents"
+                      >
+                        <RefreshCw className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -415,23 +502,32 @@ export default function KnowledgePage() {
                     </p>
                   </div>
                   
-                  <Button 
-                    onClick={handleUploadClick}
-                    className="gap-1"
-                    disabled={isUploading}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4" />
-                        Select File
-                      </>
-                    )}
-                  </Button>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      onClick={handleUploadClick}
+                      className="gap-1"
+                      disabled={isUploading}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-4 w-4" />
+                          Select File
+                        </>
+                      )}
+                    </Button>
+                    
+                    <Link href="/dashboard/chat">
+                      <Button variant="outline" className="gap-2">
+                        <MessageSquare className="h-4 w-4" />
+                        Test Knowledge
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
               
