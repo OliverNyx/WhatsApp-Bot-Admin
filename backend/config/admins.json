@@ -1,0 +1,13 @@
+{
+  "admins": [
+    {
+      "id": "admin1",
+      "email": "admin@whatsappbot.com",
+      "name": "Admin User",
+      "passwordHash": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8",
+      "role": "admin",
+      "lastLogin": "2025-05-01T02:26:27.018Z",
+      "createdAt": "2023-05-01T00:00:00Z"
+    }
+  ]
+}

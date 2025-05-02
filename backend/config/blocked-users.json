@@ -1,0 +1,17 @@
+{
+  "blockedUsers": [],
+  "blockHistory": [
+    {
+      "userId": "923155501381@c.us",
+      "adminId": "admin1",
+      "action": "block",
+      "timestamp": "2025-05-01T01:43:35.366Z"
+    },
+    {
+      "userId": "923155501381@c.us",
+      "adminId": "admin1",
+      "action": "unblock",
+      "timestamp": "2025-05-01T01:43:38.400Z"
+    }
+  ]
+}
