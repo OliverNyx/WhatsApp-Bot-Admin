@@ -12,6 +12,18 @@
       "adminId": "admin1",
       "action": "unblock",
       "timestamp": "2025-05-01T01:43:38.400Z"
+    },
+    {
+      "userId": "923155501381@c.us",
+      "adminId": "admin1",
+      "action": "block",
+      "timestamp": "2025-05-02T21:03:53.496Z"
+    },
+    {
+      "userId": "923155501381@c.us",
+      "adminId": "admin1",
+      "action": "unblock",
+      "timestamp": "2025-05-02T21:03:57.686Z"
     }
   ]
 }

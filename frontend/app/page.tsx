@@ -38,14 +38,14 @@ export default function Home() {
           >
             <div className="relative flex items-center justify-center h-10 w-10 rounded-full bg-primary/10 overflow-hidden primary-glow">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 text-primary animate-pulse-slow">
-                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
-              </svg>
+              <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
+            </svg>
               <div className="absolute inset-0 bg-primary/5 animate-pulse-slow"></div>
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-xl tracking-tight text-gradient">WhatsApp Bot</span>
               <span className="text-[10px] uppercase tracking-widest font-medium text-foreground/60">AI Conversation Suite</span>
-            </div>
+          </div>
           </motion.div>
           
           <div className="flex items-center gap-6">
@@ -63,7 +63,7 @@ export default function Home() {
                 >
                   {item}
                   <span className="absolute left-0 bottom-0 h-0.5 w-0 bg-primary transition-all duration-300 group-hover:w-full"></span>
-                </Link>
+              </Link>
               ))}
             </motion.nav>
             
@@ -74,12 +74,12 @@ export default function Home() {
               animate={{ opacity: 1, scale: 1 }} 
               transition={{ duration: 0.3, delay: 0.3 }}
             >
-              <Link href="/dashboard">
+            <Link href="/dashboard">
                 <Button size="sm" className="hidden sm:flex bg-primary hover:bg-primary-dark text-primary-foreground shadow-md hover:shadow-lg transition-all duration-300">
-                  Admin Panel
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
+                Admin Panel
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
             </motion.div>
           </div>
         </div>
@@ -163,13 +163,13 @@ export default function Home() {
                   </div>
                   <div className="mx-auto text-xs font-medium text-white/70">WhatsApp Bot Dashboard</div>
                 </div>
-                <div className="mt-14 p-6">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="h-24 rounded-lg bg-white/5 border border-white/10 animate-pulse-slow"></div>
-                    <div className="h-24 rounded-lg bg-white/5 border border-white/10 animate-pulse-slow" style={{animationDelay: "300ms"}}></div>
-                    <div className="h-24 rounded-lg bg-white/5 border border-white/10 animate-pulse-slow" style={{animationDelay: "600ms"}}></div>
-                  </div>
-                  <div className="mt-4 h-40 rounded-lg bg-white/5 border border-white/10 animate-pulse-slow" style={{animationDelay: "150ms"}}></div>
+                <div className="absolute inset-0 mt-14">
+                  <img 
+                    src="/dashboard.png" 
+                    alt="WhatsApp Bot Dashboard" 
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
                 </div>
               </div>
             </motion.div>
@@ -222,16 +222,61 @@ export default function Home() {
                   <div className="glass-card hover-float h-full flex flex-col items-center text-center p-8 rounded-xl">
                     <div className="mb-5 h-14 w-14 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center primary-glow transition-all duration-300 group-hover:bg-primary/20">
                       <feature.icon className="h-6 w-6 text-primary transition-all duration-300" />
-                    </div>
+                </div>
                     <h3 className="font-semibold text-xl mb-3 text-foreground group-hover:text-primary transition-colors duration-300">{feature.title}</h3>
                     <p className="text-foreground/70 text-sm mb-6 transition-colors duration-300">{feature.description}</p>
                     <Link href={feature.link} className="mt-auto text-primary font-medium text-sm group-hover:underline transition-all duration-300">
-                      Learn more →
-                    </Link>
-                  </div>
+                  Learn more →
+                </Link>
+              </div>
                 </motion.div>
               ))}
             </div>
+            
+            {/* Analytics Feature Showcase */}
+            <motion.div 
+              initial={{ opacity: 0, y: 40 }} 
+              whileInView={{ opacity: 1, y: 0 }} 
+              transition={{ duration: 0.8, delay: 0.3 }}
+              viewport={{ once: true }}
+              className="mt-20"
+            >
+              <div className="text-center mb-12">
+                <h3 className="text-2xl font-bold text-gradient inline-block mb-2">Powerful Analytics Dashboard</h3>
+                <p className="text-foreground/70 max-w-2xl mx-auto">Track key metrics, monitor performance, and gain valuable insights into your bot's interactions.</p>
+              </div>
+              
+              <div className="relative w-full max-w-4xl mx-auto aspect-[16/9] overflow-hidden rounded-2xl shadow-2xl border border-white/20 bg-gradient-to-br from-black/30 to-black/10 backdrop-blur-md">
+                <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:20px_20px]"></div>
+                <div className="absolute top-0 left-0 right-0 h-14 bg-black/20 border-b border-white/10 backdrop-blur-md flex items-center px-4">
+                  <div className="flex space-x-2">
+                    <div className="w-3 h-3 rounded-full bg-red-500/70"></div>
+                    <div className="w-3 h-3 rounded-full bg-yellow-500/70"></div>
+                    <div className="w-3 h-3 rounded-full bg-green-500/70"></div>
+                  </div>
+                  <div className="mx-auto text-xs font-medium text-white/70">Analytics Dashboard</div>
+                </div>
+                <div className="absolute inset-0 mt-14">
+                  <img 
+                    src="/analytics.png" 
+                    alt="WhatsApp Bot Analytics Dashboard" 
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
+                </div>
+                
+                {/* Floating annotations */}
+                <div className="absolute top-1/4 right-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg p-3 shadow-xl max-w-xs transform hover:scale-105 transition-transform duration-300">
+                  <h4 className="text-sm font-semibold text-white mb-1">Real-time Metrics</h4>
+                  <p className="text-xs text-white/80">Monitor message volume, response times, and success rates with live updates.</p>
+                </div>
+                
+                <div className="absolute bottom-1/4 left-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg p-3 shadow-xl max-w-xs transform hover:scale-105 transition-transform duration-300">
+                  <h4 className="text-sm font-semibold text-white mb-1">User Behavior Insights</h4>
+                  <p className="text-xs text-white/80">Understand when your users are most active and what they're asking about.</p>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
         
@@ -280,12 +325,12 @@ export default function Home() {
                   <div className="glass-card h-full p-6 rounded-xl flex items-start gap-5">
                     <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0 primary-glow">
                       <feature.icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
+                </div>
+                <div>
                       <h3 className="font-semibold text-lg text-foreground mb-2">{feature.title}</h3>
                       <p className="text-sm text-foreground/70">{feature.description}</p>
-                    </div>
-                  </div>
+                </div>
+              </div>
                 </motion.div>
               ))}
             </div>
@@ -337,20 +382,20 @@ export default function Home() {
                       <svg className="w-full h-full text-primary/20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                    </div>
+                </div>
                   )}
                   <div className="glass-card hover-float h-full p-8 rounded-xl flex flex-col">
                     <div className="relative mb-6">
                       <div className="gradient-bg h-16 w-16 rounded-full flex items-center justify-center text-lg font-bold text-primary-foreground">
                         {item.step}
-                      </div>
+              </div>
                       <div className="absolute -right-2 -bottom-2 h-8 w-8 rounded-full bg-background border border-primary/20 flex items-center justify-center">
                         <Check className="h-4 w-4 text-primary" />
-                      </div>
-                    </div>
+                </div>
+              </div>
                     <h3 className="font-semibold text-xl mb-3 text-foreground">{item.title}</h3>
                     <p className="text-foreground/70 text-sm">{item.description}</p>
-                  </div>
+                </div>
                 </motion.div>
               ))}
             </div>
@@ -396,8 +441,8 @@ export default function Home() {
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center primary-glow">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 text-primary">
-                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
-                  </svg>
+                  <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
+                </svg>
                 </div>
                 <span className="font-bold text-gradient text-lg">WhatsApp Bot</span>
               </div>
@@ -418,8 +463,8 @@ export default function Home() {
                   <li key={item.title}>
                     <Link href={item.link} className="text-sm text-foreground/60 hover:text-primary transition-colors duration-200">
                       {item.title}
-                    </Link>
-                  </li>
+                  </Link>
+                </li>
                 ))}
               </ul>
             </div>
@@ -434,8 +479,8 @@ export default function Home() {
                   <li key={item.title}>
                     <Link href={item.link} className="text-sm text-foreground/60 hover:text-primary transition-colors duration-200">
                       {item.title}
-                    </Link>
-                  </li>
+                  </Link>
+                </li>
                 ))}
               </ul>
             </div>
@@ -450,8 +495,8 @@ export default function Home() {
                   <li key={item.title}>
                     <Link href={item.link} className="text-sm text-foreground/60 hover:text-primary transition-colors duration-200">
                       {item.title}
-                    </Link>
-                  </li>
+                  </Link>
+                </li>
                 ))}
               </ul>
             </div>
@@ -474,13 +519,13 @@ export default function Home() {
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
                   ), link: "#" },
                 ].map((social, i) => (
-                  <Link 
+                <Link 
                     key={i} 
                     href={social.link} 
                     className="text-foreground/50 hover:text-primary transition-colors duration-200"
-                  >
+                >
                     {social.icon({ className: "h-4 w-4" })}
-                  </Link>
+                </Link>
                 ))}
               </div>
             </div>

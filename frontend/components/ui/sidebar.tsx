@@ -345,33 +345,82 @@ export function Sidebar() {
   ];
 
   return (
-    <div className="flex h-screen w-64 flex-col border-r bg-sidebar">
-      <div className="flex h-16 items-center border-b px-6">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <span className="font-bold text-2xl text-primary">WhatsApp</span>
-          <span className="text-xl">Bot</span>
+    <div className="flex h-screen w-64 flex-col border-r border-white/5 bg-sidebar/80 backdrop-blur-md">
+      {/* Logo Header */}
+      <div className="flex h-20 items-center border-b border-white/5 px-6">
+        <Link href="/dashboard" className="flex items-center gap-2 group">
+          <div className="relative flex items-center justify-center">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-md group-hover:blur-lg transition-all duration-500"></div>
+            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center relative z-10 border border-white/10 group-hover:border-white/20 transition-colors duration-300">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
+                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
+              </svg>
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-bold text-xl text-transparent bg-clip-text bg-gradient-to-r from-primary to-white/90">WhatsApp</span>
+            <span className="text-xs text-foreground/60 -mt-1">AI Conversation Suite</span>
+          </div>
         </Link>
       </div>
-      <div className="flex-1 overflow-auto py-4">
-        <nav className="grid gap-1 px-3">
-          {navItems.map((item) => (
-            <NavItem
+      
+      {/* Navigation */}
+      <div className="flex-1 overflow-auto py-6 px-3 custom-scrollbar">
+        <nav className="grid gap-1.5">
+          {navItems.map((item, index) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
               key={item.href}
               href={item.href}
-              icon={item.icon}
-              title={item.title}
-              isActive={pathname === item.href}
-            />
-          ))}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200 relative overflow-hidden group ${
+                  isActive 
+                    ? "text-primary bg-primary/10 font-medium before:absolute before:inset-0 before:bg-primary/5 before:rounded-lg shadow-sm" 
+                    : "text-foreground/70 hover:text-foreground hover:bg-white/5"
+                }`}
+              >
+                {/* Background Effects */}
+                <div className={`absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 ${isActive ? 'opacity-30' : 'group-hover:opacity-10'} transition-opacity duration-300`}></div>
+                
+                {/* Left Border Accent */}
+                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-primary rounded-full transition-all duration-300 ease-out ${isActive ? 'h-4/5' : 'group-hover:h-1/2'}`}></div>
+                
+                {/* Icon with glow effect */}
+                <div className={`relative ${isActive ? 'text-primary' : 'text-foreground/70 group-hover:text-foreground/90'} transition-colors duration-200`}>
+                  {isActive && <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>}
+                  <div className="relative z-10">
+                    {item.icon}
+                  </div>
+                </div>
+                
+                {/* Title with subtle animated underline on hover */}
+                <span className="relative">
+                  {item.title}
+                  <span className={`absolute left-0 bottom-0 w-0 h-px bg-primary transition-all duration-300 ${isActive ? 'w-full' : 'group-hover:w-full'}`}></span>
+                </span>
+                
+                {/* Subtle right indicator for active item */}
+                {isActive && (
+                  <div className="ml-auto">
+                    <div className="h-1.5 w-1.5 rounded-full bg-primary"></div>
+                  </div>
+                )}
+              </Link>
+            );
+          })}
         </nav>
       </div>
-      <div className="border-t p-4">
+      
+      {/* Footer */}
+      <div className="border-t border-white/5 p-4 backdrop-blur-sm bg-background/5">
         <div className="flex items-center justify-between">
           <Link
             href="/logout"
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors duration-200 group"
           >
-            <LogOut className="h-4 w-4" />
+            <div className="relative h-7 w-7 rounded-full bg-white/5 flex items-center justify-center border border-white/5 group-hover:bg-white/10 group-hover:border-white/10 transition-all duration-200">
+              <LogOut className="h-3.5 w-3.5" />
+            </div>
             <span>Logout</span>
           </Link>
           <ThemeToggle />

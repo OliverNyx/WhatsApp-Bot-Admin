@@ -27,22 +27,72 @@ import {
 } from "@/components/ui/chart";
 import { format, subDays } from "date-fns";
 
+// Define interfaces for chart components
+interface LineChartProps {
+  data: number[];
+  height?: number;
+  color?: string;
+}
+
+interface DoughnutChartProps {
+  data: number[];
+  labels: string[];
+  colors: string[];
+}
+
+interface MessageChartProps {
+  data: number[];
+  height?: number;
+  period?: number;
+}
+
 // Simple line chart component
-const LineChart = ({ data, height = 100, color = "#10b981" }) => {
-  if (!data || data.length === 0) return <div className="h-24 flex items-center justify-center text-muted-foreground">No data available</div>;
+const LineChart = ({ data, height = 100, color = "#10b981" }: LineChartProps) => {
+  if (!data || data.length === 0) return (
+    <div className="h-24 flex items-center justify-center text-foreground/50 bg-gradient-to-b from-background/80 to-background/30 rounded-lg border border-white/5">
+      <div className="flex flex-col items-center">
+        <BarChart3 className="h-5 w-5 mb-1 opacity-40" />
+        <span className="text-xs font-medium">No data available</span>
+      </div>
+    </div>
+  );
 
   const maxValue = Math.max(...data);
   const minValue = Math.min(...data);
 
-  const points = data.map((value, index) => {
+  const points = data.map((value: number, index: number) => {
     const x = (index / (data.length - 1)) * 100;
     const y = 100 - ((value - minValue) / (maxValue - minValue || 1)) * 100;
     return `${x},${y}`;
   }).join(' ');
 
   return (
-    <div className="w-full overflow-hidden" style={{ height }}>
-      <svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+    <div className="w-full overflow-hidden relative group" style={{ height }}>
+      {/* Gradient background */}
+      <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent rounded-md"></div>
+      
+      {/* SVG with animated drawing effect */}
+      <svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100" className="relative z-10">
+        <defs>
+          <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={color} stopOpacity="0.5" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.1" />
+          </linearGradient>
+          
+          {/* Create a drop shadow for the line */}
+          <filter id="lineShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1" stdDeviation="2" floodColor={color} floodOpacity="0.5" />
+          </filter>
+        </defs>
+        
+        {/* Fill area under the line */}
+        <path
+          d={`M0,100 ${points} 100,100 Z`}
+          fill="url(#lineGradient)"
+          className="opacity-70 group-hover:opacity-90 transition-opacity duration-300"
+        />
+        
+        {/* The line itself with glow effect */}
         <polyline
           points={points}
           fill="none"
@@ -50,6 +100,8 @@ const LineChart = ({ data, height = 100, color = "#10b981" }) => {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          filter="url(#lineShadow)"
+          className="drop-shadow"
         />
       </svg>
     </div>
@@ -57,15 +109,47 @@ const LineChart = ({ data, height = 100, color = "#10b981" }) => {
 };
 
 // Doughnut chart component for distribution visualization
-const DoughnutChart = ({ data, labels, colors }) => {
-  const total = data.reduce((sum, value) => sum + value, 0);
+const DoughnutChart = ({ data, labels, colors }: DoughnutChartProps) => {
+  const total = data.reduce((sum: number, value: number) => sum + value, 0);
   let currentAngle = 0;
+  
+  // Check if we have only one category with all the data
+  const singleCategoryOnly = data.filter((value: number) => value > 0).length === 1;
+  const dominantCategoryIndex = singleCategoryOnly ? data.findIndex((value: number) => value > 0) : -1;
 
   return (
-    <div className="flex justify-center">
+    <div className="flex justify-center items-center">
       <div className="relative w-32 h-32">
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          {data.map((value, index) => {
+        <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl"></div>
+        <svg viewBox="0 0 100 100" className="w-full h-full relative z-10">
+          {/* Inner circle glow */}
+          <filter id="innerGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
+            <feOffset in="blur" dx="0" dy="0" result="offsetBlur" />
+            <feFlood floodColor="rgba(16, 185, 129, 0.5)" result="glowColor" />
+            <feComposite in="glowColor" in2="offsetBlur" operator="in" result="softGlow" />
+            <feMerge>
+              <feMergeNode in="softGlow" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          
+          {/* Special case rendering for when a single category has 100% */}
+          {singleCategoryOnly ? (
+            <circle 
+              cx="50" 
+              cy="50" 
+              r="40" 
+              fill={colors[dominantCategoryIndex]} 
+              stroke="rgba(255,255,255,0.5)"
+              strokeWidth="0.5"
+              className="transition-all duration-300 hover:opacity-90"
+            />
+          ) : (
+            // Normal case with multiple segments
+            data.map((value: number, index: number) => {
+              if (value === 0) return null; // Skip zero values
+              
             const percentage = value / total;
             const angle = percentage * 360;
 
@@ -93,26 +177,34 @@ const DoughnutChart = ({ data, labels, colors }) => {
                 key={index}
                 d={pathData}
                 fill={colors[index]}
-                stroke="#fff"
-                strokeWidth="1"
+                  stroke="rgba(255,255,255,0.5)"
+                  strokeWidth="0.5"
+                  className="transition-all duration-300 hover:opacity-90"
               />
             );
-          })}
-          <circle cx="50" cy="50" r="20" fill="white" />
+            })
+          )}
+          
+          {/* Center circle with inner glow */}
+          <circle cx="50" cy="50" r="25" fill="white" filter="url(#innerGlow)" />
+          
+          {/* Inner circle border */}
+          <circle cx="50" cy="50" r="25" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.5" />
         </svg>
 
         {/* Center text showing total */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-lg font-bold">{total}</span>
+        <div className="absolute inset-0 flex items-center justify-center flex-col">
+          <span className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-br from-primary to-primary/80">{total}</span>
+          <span className="text-[10px] text-foreground/60">total</span>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="ml-4 flex flex-col justify-center">
-        {labels.map((label, index) => (
-          <div key={index} className="flex items-center mb-1">
-            <div className="w-3 h-3 mr-2" style={{ backgroundColor: colors[index] }}></div>
-            <span className="text-xs">{label} ({data[index]}%)</span>
+      {/* Enhanced Legend */}
+      <div className="ml-6 flex flex-col justify-center">
+        {labels.map((label: string, index: number) => (
+          <div key={index} className="flex items-center mb-2 group">
+            <div className="w-3 h-3 mr-2 rounded-sm shadow-sm" style={{ backgroundColor: colors[index] }}></div>
+            <span className="text-xs font-medium">{label} <span className="text-foreground/70 group-hover:text-primary transition-colors duration-200">({data[index]}%)</span></span>
           </div>
         ))}
       </div>
@@ -121,14 +213,21 @@ const DoughnutChart = ({ data, labels, colors }) => {
 };
 
 // Enhanced chart components using Recharts
-const MessageBarChart = ({ data, height = 300, period = 30 }) => {
-  if (!data || data.length === 0) return <div className="h-24 flex items-center justify-center text-muted-foreground">No data available</div>;
+const MessageBarChart = ({ data, height = 300, period = 30 }: MessageChartProps) => {
+  if (!data || data.length === 0) return (
+    <div className="h-24 flex items-center justify-center text-foreground/50 bg-gradient-to-b from-background/80 to-background/30 rounded-lg border border-white/5">
+      <div className="flex flex-col items-center">
+        <BarChart3 className="h-5 w-5 mb-1 opacity-40" />
+        <span className="text-xs font-medium">No data available</span>
+      </div>
+    </div>
+  );
 
   // Generate dates for the chart
   const today = new Date();
 
   // Transform data for Recharts with proper dates
-  const chartData = data.map((value, index) => {
+  const chartData = data.map((value: number, index: number) => {
     const date = subDays(today, data.length - 1 - index);
     return {
       date,
@@ -138,8 +237,10 @@ const MessageBarChart = ({ data, height = 300, period = 30 }) => {
   });
 
   return (
+    <div className="relative w-full rounded-xl overflow-hidden bg-gradient-to-b from-background/80 to-background/20 border border-white/5 p-4">
+      <div className="absolute inset-0 bg-grid-white/5 [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
     <ChartContainer
-      className="w-full"
+        className="w-full relative z-10"
       style={{ height }}
       config={{
         messages: {
@@ -149,19 +250,21 @@ const MessageBarChart = ({ data, height = 300, period = 30 }) => {
       }}
     >
       <RechartsPrimitive.BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-        <RechartsPrimitive.CartesianGrid strokeDasharray="3 3" vertical={false} />
+          <RechartsPrimitive.CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.08)" />
         <RechartsPrimitive.XAxis
           dataKey="day"
-          tick={{ fontSize: 12 }}
+            tick={{ fontSize: 12, fill: "rgba(255,255,255,0.6)" }}
           tickFormatter={(value, index) => {
             // Show fewer ticks for better readability
             return index % Math.max(Math.ceil(chartData.length / 10), 1) === 0 ? value : '';
           }}
+            axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
         />
-        <RechartsPrimitive.YAxis tick={{ fontSize: 12 }} />
+          <RechartsPrimitive.YAxis tick={{ fontSize: 12, fill: "rgba(255,255,255,0.6)" }} axisLine={{ stroke: 'rgba(255,255,255,0.1)' }} />
         <ChartTooltip
           content={
             <ChartTooltipContent
+                className="bg-white/10 backdrop-blur-xl border border-white/20 shadow-xl rounded-lg text-white"
               formatter={(value) => `${value} messages`}
               labelFormatter={(label, payload) => {
                 if (payload && payload[0]) {
@@ -171,28 +274,37 @@ const MessageBarChart = ({ data, height = 300, period = 30 }) => {
               }}
             />
           }
-        />
+            cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+          />
+          <defs>
+            <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(16,185,129,0.9)" />
+              <stop offset="100%" stopColor="rgba(16,185,129,0.4)" />
+            </linearGradient>
+          </defs>
         <RechartsPrimitive.Bar
           dataKey="messages"
           name="Messages"
-          fill="var(--color-messages)"
+            fill="url(#barGradient)"
           radius={[4, 4, 0, 0]}
           barSize={chartData.length > 30 ? 4 : chartData.length > 15 ? 8 : 16}
           animationDuration={1000}
+            isAnimationActive={true}
         />
       </RechartsPrimitive.BarChart>
     </ChartContainer>
+    </div>
   );
 };
 
-const MessageAreaChart = ({ data, height = 300, period = 30 }) => {
+const MessageAreaChart = ({ data, height = 300, period = 30 }: MessageChartProps) => {
   if (!data || data.length === 0) return <div className="h-24 flex items-center justify-center text-muted-foreground">No data available</div>;
 
   // Generate dates for the chart
   const today = new Date();
 
   // Transform data for Recharts with proper dates
-  const chartData = data.map((value, index) => {
+  const chartData = data.map((value: number, index: number) => {
     const date = subDays(today, data.length - 1 - index);
     return {
       date,
@@ -251,14 +363,14 @@ const MessageAreaChart = ({ data, height = 300, period = 30 }) => {
   );
 };
 
-const MessageLineChart = ({ data, height = 300, period = 30 }) => {
+const MessageLineChart = ({ data, height = 300, period = 30 }: MessageChartProps) => {
   if (!data || data.length === 0) return <div className="h-24 flex items-center justify-center text-muted-foreground">No data available</div>;
 
   // Generate dates for the chart
   const today = new Date();
 
   // Transform data for Recharts with proper dates
-  const chartData = data.map((value, index) => {
+  const chartData = data.map((value: number, index: number) => {
     const date = subDays(today, data.length - 1 - index);
     return {
       date,
@@ -449,13 +561,13 @@ export default function AnalyticsPage() {
                 <CardContent>
                   <div className="text-2xl font-bold">{stats?.totalMessages.toLocaleString()}</div>
                   <div className="flex items-center pt-1">
-                    {stats?.messageGrowth >= 0 ? (
+                    {(stats?.messageGrowth ?? 0) >= 0 ? (
                       <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
                     ) : (
                       <ArrowDown className="h-4 w-4 text-red-500 mr-1" />
                     )}
-                    <p className={`text-xs ${stats?.messageGrowth >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                      {Math.abs(stats?.messageGrowth || 0)}% from previous period
+                    <p className={`text-xs ${(stats?.messageGrowth ?? 0) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      {Math.abs(stats?.messageGrowth ?? 0)}% from previous period
                     </p>
                   </div>
                 </CardContent>
@@ -469,13 +581,13 @@ export default function AnalyticsPage() {
                 <CardContent>
                   <div className="text-2xl font-bold">{stats?.activeUsers.toLocaleString()}</div>
                   <div className="flex items-center pt-1">
-                    {stats?.userGrowth >= 0 ? (
+                    {(stats?.userGrowth ?? 0) >= 0 ? (
                       <ArrowUp className="h-4 w-4 text-green-500 mr-1" />
                     ) : (
                       <ArrowDown className="h-4 w-4 text-red-500 mr-1" />
                     )}
-                    <p className={`text-xs ${stats?.userGrowth >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                      {Math.abs(stats?.userGrowth || 0)}% from previous period
+                    <p className={`text-xs ${(stats?.userGrowth ?? 0) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      {Math.abs(stats?.userGrowth ?? 0)}% from previous period
                     </p>
                   </div>
                 </CardContent>
@@ -722,20 +834,20 @@ export default function AnalyticsPage() {
 
                   <div className="space-y-2">
                     <div className="flex items-center text-2xl font-bold">
-                      {stats?.userGrowth >= 0 ? (
+                      {(stats?.userGrowth ?? 0) >= 0 ? (
                         <ArrowUp className="h-5 w-5 text-green-500 mr-1" />
                       ) : (
                         <ArrowDown className="h-5 w-5 text-red-500 mr-1" />
                       )}
-                      {Math.abs(stats?.userGrowth || 0)}%
+                      {Math.abs(stats?.userGrowth ?? 0)}%
                     </div>
                     <p className="text-sm text-muted-foreground">Growth rate</p>
                   </div>
 
                   <div className="space-y-2">
                     <div className="text-2xl font-bold">
-                      {stats?.totalMessages / (stats?.activeUsers || 1) > 0
-                        ? Math.round(stats?.totalMessages / (stats?.activeUsers || 1))
+                      {(stats?.totalMessages ?? 0) / (stats?.activeUsers || 1) > 0
+                        ? Math.round((stats?.totalMessages ?? 0) / (stats?.activeUsers || 1))
                         : 0}
                     </div>
                     <p className="text-sm text-muted-foreground">Messages per user</p>

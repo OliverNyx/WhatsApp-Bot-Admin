@@ -30,9 +30,76 @@ function initializeStats() {
   // we'll use the stored count for display purposes only
 }
 
+// Utility function to delete the session folder
+function cleanupSessionFiles() {
+  try {
+    const sessionPath = path.join(__dirname, ".wwebjs_auth", "session");
+
+    console.log(`Attempting to clean up session directory: ${sessionPath}`);
+
+    if (fs.existsSync(sessionPath)) {
+      // Function to recursively delete directory contents
+      const deleteFolderRecursive = function (folderPath) {
+        if (fs.existsSync(folderPath)) {
+          fs.readdirSync(folderPath).forEach((file) => {
+            const curPath = path.join(folderPath, file);
+            if (fs.lstatSync(curPath).isDirectory()) {
+              // Recurse
+              deleteFolderRecursive(curPath);
+            } else {
+              // Delete file
+              try {
+                fs.unlinkSync(curPath);
+                console.log(`Deleted file: ${curPath}`);
+              } catch (err) {
+                console.error(`Failed to delete file ${curPath}:`, err.message);
+              }
+            }
+          });
+
+          // After deleting contents, try to delete the directory itself
+          try {
+            fs.rmdirSync(folderPath);
+            console.log(`Deleted directory: ${folderPath}`);
+          } catch (err) {
+            console.error(
+              `Failed to delete directory ${folderPath}:`,
+              err.message
+            );
+          }
+        }
+      };
+
+      // Delete everything in the 'session' directory except the directory itself
+      fs.readdirSync(sessionPath).forEach((file) => {
+        const curPath = path.join(sessionPath, file);
+        try {
+          if (fs.lstatSync(curPath).isDirectory()) {
+            deleteFolderRecursive(curPath);
+          } else {
+            fs.unlinkSync(curPath);
+            console.log(`Deleted file: ${curPath}`);
+          }
+        } catch (err) {
+          console.error(`Failed to delete ${curPath}:`, err.message);
+        }
+      });
+
+      console.log("Session files cleanup completed");
+      return true;
+    } else {
+      console.log("Session directory does not exist, no cleanup needed");
+      return true;
+    }
+  } catch (error) {
+    console.error("Error cleaning up session files:", error);
+    return false;
+  }
+}
+
 // Function to start the WhatsApp bot
 export async function startWhatsAppBot() {
-  if (isRunning) {
+  if (isRunning && client) {
     console.log("WhatsApp bot is already running");
     return;
   }
@@ -42,6 +109,25 @@ export async function startWhatsAppBot() {
 
   // Initialize stats from storage
   initializeStats();
+
+  // If client exists but isn't running, it might be in a bad state
+  // Destroy it and clean up the session before restarting
+  if (client) {
+    console.log(
+      "Existing client found but not running. Cleaning up before restart."
+    );
+    try {
+      await client.destroy();
+    } catch (e) {
+      console.error("Error destroying existing client:", e);
+    }
+    client = null;
+    // Force a small delay to ensure resources are released
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+
+  // Clean up any existing session files
+  cleanupSessionFiles();
 
   // Check if auth directory exists and if it's locked
   try {
@@ -67,7 +153,10 @@ export async function startWhatsAppBot() {
 
     // Initialize the WhatsApp client with a specific version of WhatsApp Web
     client = new Client({
-      authStrategy: new LocalAuth(),
+      authStrategy: new LocalAuth({
+        clientId: "whatsapp-bot", // Use consistent client ID
+        dataPath: path.join(__dirname, ".wwebjs_auth"), // Explicit path
+      }),
       puppeteer: {
         headless: true,
         args: ["--no-sandbox", "--disable-setuid-sandbox"],
@@ -101,17 +190,11 @@ export async function startWhatsAppBot() {
       console.log("Client is ready!");
       isRunning = true;
       startTime = new Date();
+      // Clear QR code when client is ready
+      currentQR = null;
 
-      // Notify all connected clients that the WhatsApp client is ready
-      if (typeof emitQRCode === "function") {
-        // Use socket_service to broadcast the ready event
-        const io = require("./socket_service.js").getIO();
-        if (io) {
-          io.emit("ready", {
-            message: "WhatsApp client is ready and connected",
-          });
-        }
-      }
+      // Emit ready event to all connected clients
+      emitReady();
     });
 
     // Event: Message received
@@ -304,21 +387,50 @@ export async function startWhatsAppBot() {
 
 // Function to stop the WhatsApp bot
 export async function stopWhatsAppBot() {
-  if (!isRunning || !client) {
-    console.log("WhatsApp bot is not running");
-    return;
+  if (!client) {
+    console.log("WhatsApp bot is not running (no client)");
+    isRunning = false;
+    startTime = null;
+    currentQR = null;
+    return true;
   }
 
   try {
-    await client.destroy();
+    console.log("Stopping WhatsApp bot...");
+
+    // Try graceful shutdown first
+    try {
+      console.log("Attempting to destroy client gracefully...");
+      await client.destroy();
+      console.log("Client destroyed successfully");
+    } catch (error) {
+      console.error("Error during client.destroy():", error);
+      // Continue with cleanup even if destroy fails
+    }
+
+    // Reset all state variables
     client = null;
     isRunning = false;
     startTime = null;
-    console.log("WhatsApp bot stopped");
+    currentQR = null;
+
+    // Clean up session files
+    const cleanupResult = cleanupSessionFiles();
+    console.log("Session cleanup result:", cleanupResult);
+
+    console.log("WhatsApp bot stopped and cleaned up");
     return true;
   } catch (error) {
     console.error("Error stopping WhatsApp bot:", error);
-    throw error;
+
+    // Even if there's an error, reset the state variables
+    client = null;
+    isRunning = false;
+    startTime = null;
+    currentQR = null;
+
+    console.log("WhatsApp bot state reset due to error");
+    return false;
   }
 }
 
@@ -331,7 +443,7 @@ export function getWhatsAppStatus() {
   const isConnected = isWhatsAppClientConnected();
 
   return {
-    isRunning,
+    isRunning: isRunning && isConnected, // Only consider running if it's connected
     startTime,
     totalMessages: stats.totalMessages,
     activeUsers: stats.activeUsers,
@@ -363,26 +475,21 @@ export function isWhatsAppClientConnected() {
     return false;
   }
 
-  // Check if client is authenticated and running
-  if (isRunning) {
-    console.log("isWhatsAppClientConnected: client is running");
+  // The most reliable way to check if client is truly connected and authenticated
+  if (isRunning && client.info && client.info.wid) {
+    console.log("isWhatsAppClientConnected: client is running with valid WID");
     return true;
   }
 
-  // Check if client info exists and has a whatsapp ID (wid)
-  if (client.info && client.info.wid) {
-    console.log("isWhatsAppClientConnected: client has info.wid");
-    return true;
+  // If we have a QR code, we're NOT connected yet
+  if (currentQR) {
+    console.log("isWhatsAppClientConnected: QR code exists, not connected yet");
+    return false;
   }
 
-  // Check if the client has an authStrategy.clientId which indicates it's authenticated
-  if (client.authStrategy && client.authStrategy.clientId) {
-    console.log("isWhatsAppClientConnected: client has authStrategy.clientId");
-    return true;
-  }
-
+  // All other states should be considered not connected for safety
   console.log(
-    "isWhatsAppClientConnected: client exists but doesn't appear to be connected"
+    "isWhatsAppClientConnected: client exists but not fully connected"
   );
   return false;
 }

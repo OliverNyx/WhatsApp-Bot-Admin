@@ -295,126 +295,244 @@ export default function KnowledgePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Knowledge Base</h1>
+    <div className="space-y-6 p-6 pb-16">
+      <div className="space-y-0.5">
+        <h2 className="text-3xl font-bold tracking-tight">Knowledge Base</h2>
           <p className="text-muted-foreground">
-            Manage documents that power your WhatsApp bot's knowledge.
+          Manage the documents your WhatsApp bot can use for answering questions.
           </p>
-        </div>
       </div>
 
-      <Tabs defaultValue="documents" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="upload">Upload</TabsTrigger>
+      {/* Knowledge Base Management Tabs */}
+      <div className="relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent rounded-2xl blur-3xl opacity-50 -z-10"></div>
+        <Tabs defaultValue="documents" className="w-full">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <TabsList className="bg-background/30 backdrop-blur-md border border-white/10">
+              <TabsTrigger value="documents" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <FileText className="h-4 w-4 mr-2" />
+                Documents
+              </TabsTrigger>
+              <TabsTrigger value="statistics" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Status
+              </TabsTrigger>
         </TabsList>
         
-        <TabsContent value="documents" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex justify-between items-center">
-                <div>
-                  <CardTitle>Knowledge Base Documents</CardTitle>
-                  <CardDescription>
-                    Files that have been processed and added to the bot's knowledge.
-                  </CardDescription>
-                </div>
-                <div className="relative w-[250px]">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full md:w-72">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     placeholder="Search documents..."
-                    className="pl-8"
+                className="pl-9 bg-background/30 backdrop-blur-md border-white/10 focus-visible:ring-primary"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
+            </div>
+          </div>
+          
+          <TabsContent value="documents" className="mt-0 space-y-4">
+            <div className="flex flex-col space-y-4">
+              {/* Upload Card */}
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Upload className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <CardTitle>Upload Documents</CardTitle>
+                      <CardDescription>
+                        Upload PDF, TXT, DOCX, or CSV files (max 10MB)
+                      </CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              {isLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <RefreshCw className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              ) : isError ? (
-                <div className="flex flex-col items-center justify-center p-8 text-center border border-dashed rounded-lg bg-red-50 dark:bg-red-950/20">
-                  <div className="mb-4 p-3 rounded-full bg-red-100 dark:bg-red-900/30">
-                    <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
+                  <div className="flex flex-col space-y-4">
+                    {isUploading && (
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span>Uploading...</span>
+                          <span>{uploadProgress}%</span>
+                        </div>
+                        <Progress value={uploadProgress} className="h-2 bg-white/10" />
+                      </div>
+                    )}
+                    
+                    <div className="relative">
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept=".pdf,.txt,.docx,.csv"
+                        onChange={handleFileChange}
+                        className="hidden"
+                        disabled={isUploading}
+                      />
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Button
+                          onClick={handleUploadClick}
+                          className="flex gap-2 bg-primary hover:bg-primary/90 transition-colors"
+                          disabled={isUploading}
+                        >
+                          {isUploading ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <FilePlus2 className="h-4 w-4" />
+                          )}
+                          {isUploading ? "Uploading..." : "Select Document"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => fetchDocuments()}
+                          className="flex gap-2 bg-background/30 backdrop-blur-md border-white/10 hover:bg-white/10"
+                          disabled={isLoading}
+                        >
+                          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+                          Refresh List
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-medium mb-1 text-red-700 dark:text-red-400">Connection Error</h3>
-                  <p className="text-red-600 dark:text-red-400 max-w-md mb-4">
-                    {errorMessage || "There was an error connecting to the knowledge base. Please try again."}
+                </CardContent>
+              </Card>
+              
+              {/* Documents List */}
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <CardTitle>Your Documents</CardTitle>
+                      <CardDescription>
+                        {filteredFiles.length} document{filteredFiles.length !== 1 ? 's' : ''} in your knowledge base
+                      </CardDescription>
+                </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {isError ? (
+                    <div className="flex flex-col items-center justify-center p-8 text-center">
+                      <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+                        <AlertCircle className="h-6 w-6 text-destructive" />
+                      </div>
+                      <h3 className="text-lg font-medium mb-1">Failed to load documents</h3>
+                      <p className="text-muted-foreground max-w-md mb-4">
+                        {errorMessage || "There was an error loading your documents. Please try again later."}
                   </p>
-                  <div className="flex space-x-3">
                     <Button 
+                        variant="outline"
                       onClick={() => fetchDocuments()} 
-                      variant="outline"
-                      className="gap-2 border-red-200 bg-red-100 hover:bg-red-200 dark:border-red-800 dark:bg-red-900/30 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400"
+                        className="gap-2 bg-background/30 backdrop-blur-md border-white/10 hover:bg-white/10"
                     >
                       <RefreshCw className="h-4 w-4" />
                       Try Again
                     </Button>
-                    
-                    <Button onClick={handleUploadClick} className="gap-2">
-                      <Upload className="h-4 w-4" />
-                      Upload Document
+                    </div>
+                  ) : isLoading ? (
+                    <div className="flex flex-col items-center justify-center p-8">
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                        <Loader2 className="h-6 w-6 text-primary animate-spin" />
+                      </div>
+                      <p className="text-muted-foreground">Loading your documents...</p>
+                    </div>
+                  ) : filteredFiles.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-8 text-center">
+                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                        <FilePlus2 className="h-6 w-6 text-primary" />
+                      </div>
+                      <h3 className="text-lg font-medium mb-1">No documents found</h3>
+                      <p className="text-muted-foreground max-w-md mb-4">
+                        {searchQuery ? `No documents matching "${searchQuery}" were found.` : "You haven't uploaded any documents yet."}
+                      </p>
+                      {searchQuery ? (
+                        <Button
+                          variant="outline"
+                          onClick={() => setSearchQuery("")}
+                          className="gap-2 bg-background/30 backdrop-blur-md border-white/10 hover:bg-white/10"
+                        >
+                          <X className="h-4 w-4" />
+                          Clear Search
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={handleUploadClick}
+                          className="gap-2 bg-primary hover:bg-primary/90 transition-colors"
+                        >
+                          <FilePlus2 className="h-4 w-4" />
+                          Upload Your First Document
                     </Button>
+                      )}
                   </div>
-                </div>
-              ) : filteredFiles.length > 0 ? (
-                <div className="rounded-md border">
+                  ) : (
+                    <div className="overflow-hidden rounded-md border border-white/10">
                   <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>File</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Size</TableHead>
-                        <TableHead>Date Uploaded</TableHead>
-                        <TableHead>Chunks</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHeader className="bg-white/5">
+                          <TableRow className="hover:bg-white/5 border-white/10">
+                            <TableHead className="w-12"></TableHead>
+                            <TableHead>Document</TableHead>
+                            <TableHead className="hidden md:table-cell">Type</TableHead>
+                            <TableHead className="hidden md:table-cell">Size</TableHead>
+                            <TableHead className="hidden lg:table-cell">Date</TableHead>
+                            <TableHead className="hidden lg:table-cell">Chunks</TableHead>
+                            <TableHead className="hidden md:table-cell">Status</TableHead>
+                            <TableHead className="w-12"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredFiles.map((file) => (
-                        <TableRow key={file.id}>
+                            <TableRow key={file.id} className="hover:bg-white/5 border-white/10 group">
+                              <TableCell className="p-0 pl-4">
+                                <div className="w-8 h-8 flex items-center justify-center">
+                                  {fileTypeIcons[file.type] || fileTypeIcons.default}
+                                </div>
+                              </TableCell>
                           <TableCell className="font-medium">
-                            <div className="flex items-center gap-2">
-                              {fileTypeIcons[file.type] || fileTypeIcons.default}
-                              <span className="truncate max-w-[200px]">{file.name}</span>
+                                <div className="max-w-[200px] truncate">
+                                  {file.name}
                             </div>
                           </TableCell>
-                          <TableCell>{fileTypeNames[file.type] || file.type}</TableCell>
-                          <TableCell>{file.size}</TableCell>
-                          <TableCell>{file.uploadDate}</TableCell>
-                          <TableCell>{file.chunks}</TableCell>
-                          <TableCell>
+                              <TableCell className="hidden md:table-cell text-muted-foreground">
+                                {fileTypeNames[file.type] || file.type.toUpperCase()}
+                              </TableCell>
+                              <TableCell className="hidden md:table-cell text-muted-foreground">
+                                {file.size}
+                              </TableCell>
+                              <TableCell className="hidden lg:table-cell text-muted-foreground">
+                                {file.uploadDate}
+                              </TableCell>
+                              <TableCell className="hidden lg:table-cell text-muted-foreground">
+                                {file.chunks}
+                              </TableCell>
+                              <TableCell className="hidden md:table-cell">
                             {file.status === "processing" ? (
-                              <div className="flex items-center text-amber-500">
-                                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                                <span>Processing</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <Loader2 className="h-3.5 w-3.5 text-amber-500 animate-spin" />
+                                    <span className="text-amber-500">Processing</span>
                               </div>
                             ) : file.status === "complete" ? (
-                              <div className="flex items-center text-green-500">
-                                <Check className="h-4 w-4 mr-1" />
-                                <span>Complete</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <Check className="h-3.5 w-3.5 text-green-500" />
+                                    <span className="text-green-500">Ready</span>
                               </div>
                             ) : (
-                              <div className="flex items-center text-red-500">
-                                <X className="h-4 w-4 mr-1" />
-                                <span>Error</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <AlertCircle className="h-3.5 w-3.5 text-destructive" />
+                                    <span className="text-destructive">Error</span>
                               </div>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                              <TableCell className="text-right pr-4">
                             <Button
-                              variant="outline"
+                                  variant="ghost"
                               size="icon"
                               onClick={() => handleDeleteFile(file.id)}
-                              title="Delete file"
+                                  disabled={isUploading}
+                                  className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 bg-white/5 hover:bg-destructive/10 hover:text-destructive"
                             >
-                              <Trash2 className="h-4 w-4 text-destructive" />
+                                  <Trash2 className="h-4 w-4" />
+                                  <span className="sr-only">Delete</span>
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -422,190 +540,124 @@ export default function KnowledgePage() {
                     </TableBody>
                   </Table>
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center p-8 text-center border border-dashed rounded-lg bg-muted/50">
-                  <div className="mb-4 p-3 rounded-full bg-background border">
-                    <FilePlus2 className="h-10 w-10 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-lg font-medium mb-1">No documents found</h3>
-                  <p className="text-muted-foreground max-w-md mb-4">
-                    {searchQuery
-                    ? "No documents match your search criteria."
-                    : "Upload some documents to enhance your bot's knowledge."}
-                  </p>
-                  <div className="flex items-center space-x-2">
-                    <Button disabled={isUploading} onClick={handleUploadClick} className="gap-2">
-                      <Upload className="h-4 w-4" />
-                      Upload Document
-                    </Button>
-                    
-                    <Link href="/dashboard/chat">
-                      <Button variant="outline" className="gap-2">
-                        <MessageSquare className="h-4 w-4" />
-                        Test Knowledge
-                      </Button>
-                    </Link>
-                    
-                    {isLoading && (
-                      <Button variant="ghost" size="icon" disabled>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      </Button>
-                    )}
-                    
-                    {!isLoading && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon"
-                        onClick={() => fetchDocuments()}
-                        title="Refresh documents"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
               )}
             </CardContent>
           </Card>
+            </div>
         </TabsContent>
         
-        <TabsContent value="upload" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Upload Documents</CardTitle>
-              <CardDescription>
-                Add new documents to your bot's knowledge base.
-              </CardDescription>
+          <TabsContent value="statistics" className="mt-0">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Total Documents</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-md border-2 border-dashed p-8 text-center">
-                <Input
-                  ref={fileInputRef}
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.txt,.docx,.csv"
-                  onChange={handleFileChange}
-                  disabled={isUploading}
-                />
-                
-                <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center space-y-4">
-                  <div className="rounded-full bg-primary/10 p-4">
-                    <Upload className="h-8 w-8 text-primary" />
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="text-2xl font-bold">{filteredFiles.filter(f => f.status === "complete").length}</div>
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <FileText className="h-6 w-6 text-primary" />
                   </div>
-                  <div className="space-y-2 text-center">
-                    <h3 className="font-medium">Upload document</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Drag and drop or click to select a file to upload.
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      PDF, TXT, DOCX, or CSV files up to 10MB
-                    </p>
                   </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    <Button 
-                      onClick={handleUploadClick}
-                      className="gap-1"
-                      disabled={isUploading}
-                    >
-                      {isUploading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Uploading...
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="h-4 w-4" />
-                          Select File
-                        </>
-                      )}
-                    </Button>
-                    
-                    <Link href="/dashboard/chat">
-                      <Button variant="outline" className="gap-2">
-                        <MessageSquare className="h-4 w-4" />
-                        Test Knowledge
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
               
-              {isUploading && (
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Uploading and processing...</span>
-                    <span>{uploadProgress}%</span>
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Chunks Processed</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="text-2xl font-bold">
+                      {filteredFiles.reduce((total, file) => total + file.chunks, 0)}
+                    </div>
+                    <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center">
+                      <FileText className="h-6 w-6 text-blue-500" />
+                    </div>
                   </div>
-                  <Progress value={uploadProgress} />
-                </div>
-              )}
+                </CardContent>
+              </Card>
               
-              <div className="rounded-md bg-muted p-4 text-sm flex gap-2 items-start">
-                <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5" />
-                <div>
-                  <p className="font-medium">How document processing works</p>
-                  <ul className="text-muted-foreground list-disc list-inside space-y-1 mt-1">
-                    <li>Files are uploaded and processed into smaller chunks</li>
-                    <li>Each chunk is analyzed and converted into vector embeddings</li>
-                    <li>These embeddings help the bot understand and retrieve information</li>
-                    <li>Larger files will take longer to process</li>
-                  </ul>
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-sm">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Processing Documents</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="text-2xl font-bold">{filteredFiles.filter(f => f.status === "processing").length}</div>
+                    <div className="h-12 w-12 rounded-full bg-amber-500/10 flex items-center justify-center">
+                      <Loader2 className="h-6 w-6 text-amber-500" />
                 </div>
               </div>
             </CardContent>
           </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
           
-          <Card>
+      {/* Guide Card */}
+      <Card className="border border-white/10 bg-white/5 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle>Recently Uploaded</CardTitle>
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+              <MessageSquare className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle>Document Knowledge Tips</CardTitle>
               <CardDescription>
-                Files you've recently added to the knowledge base.
+                Make the most of your bot's knowledge base
               </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {uploadedFiles.length > 0 ? (
-                <div className="space-y-3">
-                  {uploadedFiles.slice(0, 3).map((file) => (
-                    <div key={file.id} className="flex items-center justify-between p-3 border rounded-md">
-                      <div className="flex items-center gap-3">
-                        {fileTypeIcons[file.type] || fileTypeIcons.default}
-                        <div>
-                          <p className="font-medium">{file.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {file.size} • {fileTypeNames[file.type] || file.type}
-                          </p>
                         </div>
                       </div>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-4">
+            <h4 className="font-medium">Preparing Documents</h4>
+            <ul className="space-y-2 text-sm list-disc pl-5 text-muted-foreground">
+              <li>Use clear, well-structured content with headings and sections</li>
+              <li>Break large documents into smaller, topic-focused files</li>
+              <li>Include important keywords that users might search for</li>
+              <li>Keep information factual and concise for better retrieval</li>
+            </ul>
+                      </div>
                       
-                      {file.status === "processing" ? (
-                        <div className="flex items-center text-amber-500">
-                          <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                          <span className="text-xs">Processing</span>
+          <div className="space-y-4">
+            <h4 className="font-medium">Best Practices</h4>
+            <ul className="space-y-2 text-sm list-disc pl-5 text-muted-foreground">
+              <li>Regularly update documents with the latest information</li>
+              <li>Remove outdated documents to prevent incorrect answers</li>
+              <li>Test your bot with questions after adding new documents</li>
+              <li>Organize related information in separate documents for better results</li>
+            </ul>
                         </div>
-                      ) : file.status === "complete" ? (
-                        <div className="flex items-center text-green-500">
-                          <Check className="h-4 w-4 mr-1" />
-                          <span className="text-xs">{file.chunks} chunks created</span>
+        </CardContent>
+        <CardFooter className="border-t border-white/10 bg-white/2 backdrop-blur-sm flex justify-between">
+          <div className="text-sm text-muted-foreground">
+            Have questions about knowledge management?
                         </div>
-                      ) : (
-                        <div className="flex items-center text-red-500">
-                          <X className="h-4 w-4 mr-1" />
-                          <span className="text-xs">Processing failed</span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  No recently uploaded files
-                </div>
-              )}
-            </CardContent>
+          <Link href="/dashboard/help">
+            <Button variant="link" className="gap-1 px-0 text-primary">
+              View Knowledge Base Guide
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="ml-1 h-3 w-3"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </Button>
+          </Link>
+        </CardFooter>
           </Card>
-        </TabsContent>
-      </Tabs>
     </div>
   );
 } 

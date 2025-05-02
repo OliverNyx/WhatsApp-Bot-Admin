@@ -12,9 +12,11 @@ import {
   RefreshCw,
   MessageSquare,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  Sparkles
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface Message {
   id: string;
@@ -135,10 +137,10 @@ export default function ChatPage() {
   };
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6 pb-16">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Chat Tester</h1>
+          <h2 className="text-3xl font-bold tracking-tight">Chat Tester</h2>
           <p className="text-muted-foreground">
             Test your WhatsApp bot responses directly in the dashboard.
           </p>
@@ -147,7 +149,7 @@ export default function ChatPage() {
           variant="outline"
           size="sm"
           onClick={clearMessages}
-          className="gap-1"
+          className="gap-1.5 bg-background/50 backdrop-blur-sm border-white/10 hover:bg-white/10 transition-all duration-200"
           disabled={messages.length === 0}
         >
           <Trash2 className="h-4 w-4" />
@@ -155,10 +157,15 @@ export default function ChatPage() {
         </Button>
       </div>
       
-      <Card className="flex flex-col h-[calc(100vh-12rem)]">
-        <CardHeader>
+      <Card className="flex flex-col h-[calc(100vh-12rem)] overflow-hidden bg-gradient-to-br from-background/50 to-background/20 backdrop-blur-sm border border-white/5 shadow-lg">
+        <CardHeader className="border-b border-white/5 bg-white/2 backdrop-blur-md">
           <div className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-primary" />
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>
+              <div className="relative h-9 w-9 rounded-full bg-primary/10 border border-white/10 flex items-center justify-center z-10">
+                <MessageSquare className="h-5 w-5 text-primary" />
+              </div>
+            </div>
             <div>
               <CardTitle>Bot Conversation</CardTitle>
               <CardDescription>
@@ -168,92 +175,118 @@ export default function ChatPage() {
           </div>
         </CardHeader>
         
-        <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center p-6">
-              <MessageSquare className="h-12 w-12 text-muted-foreground mb-4 opacity-20" />
-              <h3 className="text-lg font-medium mb-1">No messages yet</h3>
-              <p className="text-muted-foreground max-w-md">
-                Start a conversation with your bot to test how it responds. Your messages and the bot's replies will appear here.
-              </p>
-            </div>
-          ) : (
-            messages.map(message => (
-              <div
-                key={message.id}
-                className={`flex gap-3 ${
-                  message.role === "user" ? "justify-end" : "justify-start"
-                }`}
+        <CardContent className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+          <AnimatePresence>
+            {messages.length === 0 ? (
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex flex-col items-center justify-center h-full text-center p-6"
               >
-                {message.role === "bot" && (
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    {message.isLoading ? (
-                      <RefreshCw className="h-5 w-5 text-primary animate-spin" />
-                    ) : message.isError ? (
-                      <AlertCircle className="h-5 w-5 text-destructive" />
-                    ) : (
-                      <Bot className="h-5 w-5 text-primary" />
-                    )}
-                  </div>
-                )}
-                
-                <div 
-                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                    message.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : message.isError
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-muted"
-                  }`}
-                >
-                  {message.isLoading ? (
-                    <div className="flex items-center gap-1">
-                      <div className="h-2 w-2 rounded-full bg-primary animate-bounce" />
-                      <div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.2s]" />
-                      <div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:0.4s]" />
-                    </div>
-                  ) : (
-                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                  )}
-                  <div className="text-xs opacity-70 mt-1">
-                    {message.timestamp.toLocaleTimeString([], { 
-                      hour: '2-digit', 
-                      minute: '2-digit'
-                    })}
+                <div className="relative w-20 h-20 mb-6">
+                  <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl"></div>
+                  <div className="relative flex items-center justify-center w-full h-full">
+                    <MessageSquare className="h-10 w-10 text-primary/30" />
                   </div>
                 </div>
-                
-                {message.role === "user" && (
-                  <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-                    <User className="h-5 w-5 text-primary-foreground" />
+                <h3 className="text-xl font-medium mb-2">Begin your conversation</h3>
+                <p className="text-muted-foreground max-w-md">
+                  Start a conversation with your bot to test how it responds. Your messages and the bot's replies will appear here.
+                </p>
+              </motion.div>
+            ) : (
+              messages.map((message, index) => (
+                <motion.div
+                  key={message.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className={`flex gap-3 ${
+                    message.role === "user" ? "justify-end" : "justify-start"
+                  }`}
+                >
+                  {message.role === "bot" && (
+                    <div className="relative">
+                      <div className={`absolute inset-0 rounded-full blur-md transition-opacity duration-300 ${message.isError ? 'bg-destructive/20' : 'bg-primary/20'}`}></div>
+                      <div className={`relative h-9 w-9 rounded-full ${message.isError ? 'bg-destructive/10 border-red-500/20' : 'bg-primary/10'} border border-white/10 flex items-center justify-center z-10`}>
+                        {message.isLoading ? (
+                          <RefreshCw className="h-4.5 w-4.5 text-primary animate-spin" />
+                        ) : message.isError ? (
+                          <AlertCircle className="h-4.5 w-4.5 text-destructive" />
+                        ) : (
+                          <Bot className="h-4.5 w-4.5 text-primary" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div
+                    className={`px-4 py-3 rounded-2xl max-w-[80%] ${
+                      message.role === "user"
+                        ? "bg-primary text-primary-foreground ml-auto"
+                        : message.isError
+                        ? "bg-destructive/10 border border-destructive/20 text-foreground"
+                        : "bg-white/5 border border-white/10 text-foreground backdrop-blur-sm"
+                    }`}
+                  >
+                    {message.isLoading ? (
+                      <div className="flex gap-1 items-center h-6">
+                        <div className="h-1.5 w-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.3s]"></div>
+                        <div className="h-1.5 w-1.5 rounded-full bg-primary/60 animate-bounce [animation-delay:-0.15s]"></div>
+                        <div className="h-1.5 w-1.5 rounded-full bg-primary/60 animate-bounce"></div>
+                      </div>
+                    ) : (
+                      <div className="whitespace-pre-wrap break-words">
+                        {message.content}
+                      </div>
+                    )}
+                    
+                    <div className="text-xs opacity-50 mt-1 text-right">
+                      {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
                   </div>
-                )}
-              </div>
-            ))
-          )}
+                  
+                  {message.role === "user" && (
+                    <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                      <User className="h-5 w-5 text-primary-foreground" />
+                    </div>
+                  )}
+                </motion.div>
+              ))
+            )}
+          </AnimatePresence>
           <div ref={messagesEndRef} />
         </CardContent>
         
-        <CardFooter className="p-4 border-t">
-          <form onSubmit={handleSubmit} className="flex w-full gap-2">
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Type your message..."
-              disabled={isLoading}
-              className="flex-1"
-            />
+        <CardFooter className="border-t border-white/5 bg-white/2 backdrop-blur-md p-4">
+          <form onSubmit={handleSubmit} className="flex gap-2 w-full">
+            <div className="relative flex-1">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your message..."
+                className="w-full border-white/10 focus-visible:ring-primary bg-white/5 backdrop-blur-md"
+                disabled={isLoading}
+              />
+              {input.length > 0 && (
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                  <Sparkles className="h-3.5 w-3.5 text-primary/40" />
+                </div>
+              )}
+            </div>
             <Button 
               type="submit" 
-              disabled={!input.trim() || isLoading}
-              className="gap-1"
+              size="icon" 
+              disabled={isLoading || !input.trim()}
+              className="bg-primary hover:bg-primary/90 transition-all duration-200 shadow-md hover:shadow-lg"
             >
               {isLoading ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
+                <RefreshCw className="h-5 w-5 animate-spin" />
               ) : (
-                <Send className="h-4 w-4" />
+                <Send className="h-5 w-5" />
               )}
-              Send
+              <span className="sr-only">Send message</span>
             </Button>
           </form>
         </CardFooter>

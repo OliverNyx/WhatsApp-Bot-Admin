@@ -280,262 +280,264 @@ const faqs = [
 
 export default function HelpPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedGuide, setSelectedGuide] = useState(guides[0].id);
+  const [selectedGuide, setSelectedGuide] = useState(guides[0]);
   
-  // Filter FAQs based on search query
-  const filteredFaqs = searchQuery
-    ? faqs.filter(faq => 
-        faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        faq.answer.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : faqs;
+  // Filter FAQ items based on search query
+  const filteredFAQ = faqs.filter(item => 
+    item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.answer.toLowerCase().includes(searchQuery.toLowerCase())
+  );
   
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Help Center</h1>
-          <p className="text-muted-foreground">
-            Guides, FAQs, and resources to help you use your WhatsApp bot effectively.
-          </p>
-        </div>
+    <div className="space-y-6 p-6 pb-16">
+      <div className="space-y-0.5">
+        <h2 className="text-3xl font-bold tracking-tight">Help Center</h2>
+        <p className="text-muted-foreground">
+          Find guides, FAQs, and resources to help you use your WhatsApp bot effectively.
+        </p>
       </div>
-
-      <Tabs defaultValue="guides" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="guides">
-            <BookOpen className="h-4 w-4 mr-2" />
-            Guides
-          </TabsTrigger>
-          <TabsTrigger value="faq">
-            <HelpCircle className="h-4 w-4 mr-2" />
-            FAQ
-          </TabsTrigger>
-          <TabsTrigger value="troubleshooting">
-            <AlertCircle className="h-4 w-4 mr-2" />
-            Troubleshooting
-          </TabsTrigger>
-        </TabsList>
-        
-        {/* Guides Tab */}
-        <TabsContent value="guides" className="space-y-4">
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="md:col-span-1 space-y-4">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search guides..."
-                  className="pl-8"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              
-              <div className="border rounded-md">
-                {guides.map((guide) => (
-                  <div 
-                    key={guide.id}
-                    className={`border-b last:border-b-0 p-3 cursor-pointer hover:bg-accent/50 ${selectedGuide === guide.id ? 'bg-accent' : ''}`}
-                    onClick={() => setSelectedGuide(guide.id)}
-                  >
-                    <div className="flex items-center gap-3">
-                      {guide.icon}
-                      <div>
-                        <h3 className="font-medium text-sm">{guide.title}</h3>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{guide.description}</p>
+      
+      <div className="relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent rounded-2xl blur-3xl opacity-50 -z-10"></div>
+        <Tabs defaultValue="guides" className="w-full">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <TabsList className="bg-background/30 backdrop-blur-md border border-white/10">
+              <TabsTrigger value="guides" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <BookOpen className="h-4 w-4 mr-2" />
+                Guides
+              </TabsTrigger>
+              <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <HelpCircle className="h-4 w-4 mr-2" />
+                FAQ
+              </TabsTrigger>
+              <TabsTrigger value="support" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <LifeBuoy className="h-4 w-4 mr-2" />
+                Support
+              </TabsTrigger>
+            </TabsList>
+            
+            <div className="relative w-full md:w-72">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search for help..."
+                className="pl-9 bg-background/30 backdrop-blur-md border-white/10 focus-visible:ring-primary"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <TabsContent value="guides" className="mt-0">
+            <div className="grid gap-6 md:grid-cols-5">
+              {/* Guides navigation sidebar */}
+              <Card className="col-span-1 border border-white/10 bg-white/5 backdrop-blur-md overflow-hidden">
+                <div className="md:border-b md:border-white/10 p-4">
+                  <h3 className="font-medium">Guides</h3>
+                </div>
+                <div className="p-2">
+                  {guides.map((guide) => (
+                    <button
+                      key={guide.id}
+                      onClick={() => setSelectedGuide(guide)}
+                      className={`flex items-center gap-2 w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                        selectedGuide.id === guide.id
+                          ? "bg-primary/10 text-primary shadow-sm"
+                          : "text-foreground/70 hover:bg-white/5"
+                      }`}
+                    >
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+                        {guide.icon}
                       </div>
+                      <div className="font-medium">
+                        {guide.title}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Card>
+              
+              {/* Selected guide content */}
+              <Card className="col-span-4 border border-white/10 bg-white/5 backdrop-blur-md">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                      {selectedGuide.icon}
+                    </div>
+                    <div>
+                      <CardTitle>{selectedGuide.title}</CardTitle>
+                      <CardDescription>{selectedGuide.description}</CardDescription>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-            
-            <div className="md:col-span-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    {guides.find(g => g.id === selectedGuide)?.title}
-                  </CardTitle>
-                  <CardDescription>
-                    {guides.find(g => g.id === selectedGuide)?.description}
-                  </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  {guides.find(g => g.id === selectedGuide)?.content}
+                <CardContent className="prose prose-invert max-w-none">
+                  {selectedGuide.content}
                 </CardContent>
               </Card>
             </div>
-          </div>
-        </TabsContent>
-        
-        {/* FAQ Tab */}
-        <TabsContent value="faq" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <CardTitle>Frequently Asked Questions</CardTitle>
-                  <CardDescription>
-                    Common questions and answers about using your WhatsApp bot.
-                  </CardDescription>
-                </div>
-                <div className="relative w-full md:w-[250px]">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search FAQs..."
-                    className="pl-8"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {filteredFaqs.length > 0 ? (
-                <Accordion type="single" collapsible className="w-full">
-                  {filteredFaqs.map((faq, index) => (
-                    <AccordionItem key={index} value={`faq-${index}`}>
-                      <AccordionTrigger className="text-left">
-                        {faq.question}
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        {faq.answer}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              ) : (
-                <div className="text-center py-12">
-                  <HelpCircle className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                  <h3 className="text-lg font-medium mb-1">No FAQs found</h3>
-                  <p className="text-muted-foreground mb-4">
-                    No questions match your search criteria.
-                  </p>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setSearchQuery("")}
-                  >
-                    Clear Search
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        
-        {/* Troubleshooting Tab */}
-        <TabsContent value="troubleshooting" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Common Issues & Solutions</CardTitle>
-              <CardDescription>
-                Troubleshooting steps for resolving common problems.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
+          </TabsContent>
+          
+          <TabsContent value="faq" className="mt-0">
+            <Card className="border border-white/10 bg-white/5 backdrop-blur-md">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                    <HelpCircle className="h-5 w-5 text-primary" />
+                  </div>
                   <div>
-                    <h3 className="font-medium">WhatsApp disconnects frequently</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      This usually happens due to network issues or multiple device connections.
-                    </p>
-                    <div className="bg-muted p-3 rounded-md mt-2 text-sm">
-                      <p className="font-medium text-xs mb-1">Try these solutions:</p>
-                      <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">
-                        <li>Ensure your server has a stable internet connection</li>
-                        <li>Check that WhatsApp isn't open in multiple browsers</li>
-                        <li>Restart the bot from the dashboard</li>
-                        <li>Re-scan the QR code to establish a fresh connection</li>
-                      </ul>
-                    </div>
+                    <CardTitle>Frequently Asked Questions</CardTitle>
+                    <CardDescription>
+                      Find answers to common questions about using your WhatsApp bot.
+                    </CardDescription>
                   </div>
                 </div>
-                
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
-                  <div>
-                    <h3 className="font-medium">Bot stops responding to messages</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      This could be due to connection issues, rate limiting, or system errors.
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {searchQuery && filteredFAQ.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <AlertCircle className="h-12 w-12 text-muted-foreground mb-4 opacity-20" />
+                    <h3 className="text-lg font-medium mb-1">No results found</h3>
+                    <p className="text-muted-foreground max-w-md">
+                      We couldn't find any FAQ items matching "{searchQuery}".
+                      Try a different search term or explore the guides section.
                     </p>
-                    <div className="bg-muted p-3 rounded-md mt-2 text-sm">
-                      <p className="font-medium text-xs mb-1">Try these solutions:</p>
-                      <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">
-                        <li>Check the dashboard to see if the bot is running</li>
-                        <li>Restart the bot service</li>
-                        <li>Check for any error messages in the Messages tab</li>
-                        <li>Ensure you haven't exceeded API rate limits</li>
-                      </ul>
-                    </div>
                   </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
-                  <div>
-                    <h3 className="font-medium">Documents not being processed correctly</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Issues with document processing can affect your bot's knowledge retrieval.
-                    </p>
-                    <div className="bg-muted p-3 rounded-md mt-2 text-sm">
-                      <p className="font-medium text-xs mb-1">Try these solutions:</p>
-                      <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">
-                        <li>Check that your documents are in supported formats (PDF, TXT, DOCX, CSV)</li>
-                        <li>Ensure documents aren't password-protected or encrypted</li>
-                        <li>Try breaking large documents into smaller files</li>
-                        <li>Convert complex documents to simpler formats (e.g., PDF to TXT)</li>
-                      </ul>
+                ) : (
+                  <Accordion type="single" collapsible className="w-full">
+                    {filteredFAQ.map((item, index) => (
+                      <AccordionItem 
+                        key={index} 
+                        value={`item-${index}`}
+                        className="border-white/10 group"
+                      >
+                        <AccordionTrigger className="group-data-[state=open]:text-primary hover:text-primary hover:no-underline text-left py-4 transition-colors">
+                          <span className="flex items-start gap-3">
+                            <div className="rounded-full h-6 w-6 bg-background/60 flex items-center justify-center flex-shrink-0 border border-white/10 group-data-[state=open]:border-primary/30 group-data-[state=open]:bg-primary/10 transition-colors">
+                              <Info className="h-3.5 w-3.5 text-primary" />
+                            </div>
+                            <span>{item.question}</span>
+                          </span>
+                        </AccordionTrigger>
+                        <AccordionContent className="text-muted-foreground">
+                          <div className="pl-9">{item.answer}</div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="support" className="mt-0">
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-md">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                      <MessageSquare className="h-5 w-5 text-primary" />
                     </div>
+                    <CardTitle>Contact Support</CardTitle>
                   </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-5 w-5 text-amber-500 mt-0.5" />
-                  <div>
-                    <h3 className="font-medium">Bot responses are irrelevant or inaccurate</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      If your bot is providing incorrect information or unhelpful responses.
-                    </p>
-                    <div className="bg-muted p-3 rounded-md mt-2 text-sm">
-                      <p className="font-medium text-xs mb-1">Try these solutions:</p>
-                      <ul className="list-disc list-inside space-y-1 text-xs text-muted-foreground">
-                        <li>Review and improve your system prompt for clarity</li>
-                        <li>Add more relevant documents to your knowledge base</li>
-                        <li>Adjust the AI temperature setting (lower for more consistent responses)</li>
-                        <li>Check for outdated information in your knowledge base</li>
-                      </ul>
+                </CardHeader>
+                <CardContent>
+                  <p className="mb-4">Get help from our support team if you can't find answers in the guides or FAQ.</p>
+                  <div className="space-y-4">
+                    <div className="flex flex-col space-y-1.5">
+                      <label htmlFor="name" className="text-sm font-medium text-foreground/70">Name</label>
+                      <Input 
+                        id="name" 
+                        placeholder="Your name" 
+                        className="bg-background/30 backdrop-blur-md border-white/10 focus-visible:ring-primary"
+                      />
                     </div>
+                    <div className="flex flex-col space-y-1.5">
+                      <label htmlFor="email" className="text-sm font-medium text-foreground/70">Email</label>
+                      <Input 
+                        id="email" 
+                        placeholder="Your email" 
+                        type="email" 
+                        className="bg-background/30 backdrop-blur-md border-white/10 focus-visible:ring-primary"
+                      />
+                    </div>
+                    <div className="flex flex-col space-y-1.5">
+                      <label htmlFor="message" className="text-sm font-medium text-foreground/70">Message</label>
+                      <textarea 
+                        id="message" 
+                        rows={4} 
+                        placeholder="Describe your issue" 
+                        className="flex min-h-[80px] w-full rounded-md border border-white/10 bg-background/30 backdrop-blur-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                      />
+                    </div>
+                    <Button className="w-full gap-2">
+                      <LifeBuoy className="h-4 w-4" />
+                      Submit Support Request
+                    </Button>
                   </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
               
-              <div className="rounded-md border p-4 mt-6">
-                <div className="flex gap-3">
-                  <LifeBuoy className="h-5 w-5 text-primary" />
-                  <div>
-                    <h3 className="font-medium">Still need help?</h3>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      If you're still experiencing issues, reach out to our support team or check our documentation.
-                    </p>
-                    <div className="flex items-center gap-4 mt-4">
-                      <Button className="gap-1">
-                        <MessageSquare className="h-4 w-4" />
-                        Contact Support
-                      </Button>
-                      <Button variant="outline" className="gap-1">
-                        <ExternalLink className="h-4 w-4" />
-                        Documentation
-                      </Button>
+              <Card className="border border-white/10 bg-white/5 backdrop-blur-md">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                      <ExternalLink className="h-5 w-5 text-primary" />
                     </div>
+                    <CardTitle>Resources</CardTitle>
                   </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <a 
+                      href="#" 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
+                    >
+                      <div className="h-9 w-9 rounded-full bg-blue-500/10 flex items-center justify-center">
+                        <BookOpen className="h-5 w-5 text-blue-500" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium">Documentation</h3>
+                        <p className="text-sm text-muted-foreground">Comprehensive guides and API references</p>
+                      </div>
+                    </a>
+                    
+                    <a 
+                      href="#" 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
+                    >
+                      <div className="h-9 w-9 rounded-full bg-purple-500/10 flex items-center justify-center">
+                        <MessageSquare className="h-5 w-5 text-purple-500" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium">Community Forum</h3>
+                        <p className="text-sm text-muted-foreground">Join discussions with other users</p>
+                      </div>
+                    </a>
+                    
+                    <a 
+                      href="#" 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 transition-colors hover:bg-white/10"
+                    >
+                      <div className="h-9 w-9 rounded-full bg-amber-500/10 flex items-center justify-center">
+                        <Terminal className="h-5 w-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium">Developer API</h3>
+                        <p className="text-sm text-muted-foreground">Integrate with your own applications</p>
+                      </div>
+                    </a>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 } 

@@ -3,11 +3,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, MessageSquare, Users, Clock, RefreshCw } from "lucide-react";
+import { Bot, MessageSquare, Users, Clock, RefreshCw, ExternalLink, Activity, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { io, Socket } from "socket.io-client";
 import QRCodeRenderer from "./QRCodeRenderer";
+import { motion } from "framer-motion";
 
 interface BotStatus {
   status: boolean;
@@ -15,6 +16,7 @@ interface BotStatus {
   totalMessages: number;
   activeUsers: number;
   qrCode: string | null;
+  isConnected: boolean;
 }
 
 interface RecentMessage {
@@ -85,7 +87,8 @@ export default function DashboardPage() {
           startTime: new Date().toISOString(), 
           totalMessages: 0, 
           activeUsers: 0, 
-          qrCode: qrCode 
+          qrCode: qrCode,
+          isConnected: true
         };
         return { ...prev, status: true, qrCode };
       });
@@ -106,7 +109,8 @@ export default function DashboardPage() {
           startTime: new Date().toISOString(), 
           totalMessages: 0, 
           activeUsers: 0, 
-          qrCode: null 
+          qrCode: null,
+          isConnected: true
         };
         return { ...prev, status: true };
       });
@@ -126,7 +130,8 @@ export default function DashboardPage() {
             startTime: new Date().toISOString(), 
             totalMessages: 0, 
             activeUsers: 0, 
-            qrCode: null 
+            qrCode: null,
+            isConnected: true
           };
           return { ...prev, status: true };
         });
@@ -158,10 +163,20 @@ export default function DashboardPage() {
         // Update the state based on the status
         setBotStatus(statusData);
         
-        // If the bot is running or explicitly connected, set whatsAppConnected to true
-        if (statusData.status || statusData.isConnected) {
+        // ONLY set WhatsAppConnected to true if the API explicitly says it's connected
+        // This is important - don't infer from status alone
+        if (statusData.isConnected === true) {
           setWhatsAppConnected(true);
-          console.log("WhatsApp is connected according to API status");
+          console.log("WhatsApp is connected according to API isConnected=true");
+        } else {
+          setWhatsAppConnected(false);
+          console.log("WhatsApp is NOT connected according to API isConnected=false");
+        }
+        
+        // If there's a QR code, that means we need to scan it
+        if (statusData.qrCode && statusData.qrCode.length > 0) {
+          setQrText(statusData.qrCode);
+          console.log("Got QR code from API status check");
         }
       }
     } catch (err) {
@@ -321,50 +336,30 @@ export default function DashboardPage() {
       socketConnected,
       whatsAppConnected,
       qrTextLength: qrText?.length || 0,
-      botQrCodeLength: botStatus?.qrCode?.length || 0
+      botQrCodeLength: botStatus?.qrCode?.length || 0,
+      isConnected: botStatus?.isConnected
     });
     
     // If WhatsApp is connected, show connected message
     if (whatsAppConnected) {
       return (
-        <div className="text-center">
-          <div className="flex flex-col items-center justify-center gap-4">
-            <div className="rounded-full bg-green-100 p-3">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="flex flex-col items-center justify-center py-8">
+          <div className="relative">
+            <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl"></div>
+            <div className="relative rounded-full bg-gradient-to-br from-primary/20 to-primary/5 p-6 border border-primary/20">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 className="text-lg font-semibold text-green-700">WhatsApp Connected</h3>
-            <p className="text-muted-foreground text-center">
-              Your WhatsApp is successfully connected and the bot is running.
-              <br />
-             
-            </p>
           </div>
+          <h3 className="text-xl font-semibold text-gradient mt-6 mb-2">WhatsApp Connected</h3>
+          <p className="text-foreground/70 text-center max-w-md">
+            Your WhatsApp is successfully connected and the bot is running.
+          </p>
         </div>
       );
     }
     
-    // If the bot is not running and not toggling, show start message
-    if (!botStatus?.status && !isToggling) {
-      return (
-        <div className="text-center text-muted-foreground">
-          Start the bot to display the QR code
-        </div>
-      );
-    }
-
-    // If we're toggling, show a loading spinner
-    if (isToggling) {
-      console.log("Rendering loading spinner because isToggling is true");
-      return (
-        <div className="text-center flex flex-col items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mb-4"></div>
-          <p className="text-muted-foreground">Starting the bot, please wait...</p>
-        </div>
-      );
-    }
-
     // Get QR code from either state
     const qrCodeText = qrText || botStatus?.qrCode || "";
 
@@ -373,80 +368,148 @@ export default function DashboardPage() {
       console.log("Rendering QR code with length:", qrCodeText.length);
       
       return (
-        <div className="flex flex-col items-center gap-4">
-          {/* Force key to re-render when QR code changes */}
-          <QRCodeRenderer
-            key={qrCodeText} 
-            qrCodeText={qrCodeText}
-            size={256}
-            onLoad={() => console.log("QR code loaded via QRCodeRenderer")}
-            colorDark="#128C7E"  // WhatsApp green
-          />
+        <div className="flex flex-col items-center gap-6 py-6">
+          <div className="glass-card p-5 rounded-xl shadow-lg relative overflow-hidden">
+            <div className="absolute inset-0 bg-white/5"></div>
+            <QRCodeRenderer
+              key={qrCodeText} 
+              qrCodeText={qrCodeText}
+              size={260}
+              onLoad={() => console.log("QR code loaded via QRCodeRenderer")}
+              colorDark="#128C7E"  // WhatsApp green
+            />
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 bg-black/10 backdrop-blur-sm">
+              <Button size="sm" variant="secondary" onClick={refreshQRCode} className="gap-1 text-xs">
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                Refresh Code
+              </Button>
+            </div>
+          </div>
           
-          <p className="text-sm text-center text-muted-foreground mt-2">
-            Scan with WhatsApp to connect
-          </p>
-          
-          <p className="text-xs text-center text-muted-foreground">
-            QR code refreshes automatically
-          </p>
-          
-          {/* Add connection status information */}
-          <div className="w-full mt-4 p-2 rounded-md bg-gray-50 dark:bg-gray-900 text-sm">
-            <p className="font-medium mb-1">Connection Status:</p>
-            <p className="flex items-center">
-              {whatsAppConnected ? (
-                <span className="text-green-500 flex items-center">
-                  <span className="mr-2 h-2 w-2 rounded-full bg-green-500"></span>
-                  Connected to WhatsApp
-                </span>
-              ) : socketConnected ? (
-                <span className="text-amber-500 flex items-center">
-                  <span className="mr-2 h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
-                  Waiting for connection...
-                </span>
-              ) : (
-                <span className="text-gray-500 flex items-center">
-                  <span className="mr-2 h-2 w-2 rounded-full bg-gray-500"></span>
-                  Disconnected
-                </span>
-              )}
+          <div className="text-center max-w-md">
+            <p className="text-sm text-foreground/80 font-medium mb-2">
+              Scan with WhatsApp to connect
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {whatsAppConnected ?
-                "Your WhatsApp connection is active and ready to use." :
-                socketConnected ?
-                "Scan the QR code with your WhatsApp app to connect. This may take up to a minute." :
-                "Start the bot to connect to WhatsApp."
-              }
+            
+            <p className="text-xs text-foreground/60">
+              Open WhatsApp on your phone, tap Menu or Settings and select WhatsApp Web
             </p>
           </div>
+          
+          {/* Connection status card */}
+          <div className="w-full mt-2 p-4 rounded-lg glass-card">
+            <div className="flex items-center gap-3 mb-2">
+              <div className={`h-3 w-3 rounded-full ${socketConnected ? 'bg-amber-500 animate-pulse' : 'bg-gray-400'}`}></div>
+              <span className="font-medium text-sm">Connection Status</span>
+            </div>
+            <div className="flex items-center gap-2 mt-3">
+              <div className="h-8 w-8 rounded-full bg-secondary/60 flex items-center justify-center">
+                <ExternalLink className="h-4 w-4 text-foreground/70" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">
+                  {socketConnected ? "Waiting for WhatsApp" : "Disconnected"}
+                </p>
+                <p className="text-xs text-foreground/60">
+                  {socketConnected ?
+                    "Scan the QR code with WhatsApp to connect" :
+                    "WebSocket not connected, try refreshing"
+                  }
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
+    // If the bot is not running and not toggling, show start message
+    if (!botStatus?.status && !isToggling) {
+      return (
+        <div className="text-center flex flex-col items-center justify-center py-10">
+          <div className="rounded-full bg-secondary/60 p-6 mb-4">
+            <MessageSquare className="h-10 w-10 text-primary/60" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">WhatsApp Disconnected</h3>
+          <p className="text-foreground/70 mb-6">
+            Start the bot to display the QR code and connect your WhatsApp account.
+          </p>
+          <Button 
+            onClick={toggleBot} 
+            className="bg-primary hover:bg-primary-dark primary-glow"
+          >
+            Start Bot
+          </Button>
+        </div>
+      );
+    }
+
+    // If we're toggling, show a loading spinner
+    if (isToggling) {
+      console.log("Rendering loading spinner because isToggling is true");
+      return (
+        <div className="text-center flex flex-col items-center justify-center py-10">
+          <div className="relative">
+            <div className="absolute inset-0 bg-primary/5 rounded-full blur-xl"></div>
+            <div className="relative animate-spin rounded-full h-16 w-16 border-2 border-primary/20 border-t-primary"></div>
+          </div>
+          <p className="text-foreground/70 mt-6">Starting the bot, please wait...</p>
         </div>
       );
     }
 
     // Bot is running but no QR code yet
     return (
-      <div className="text-center text-muted-foreground">
+      <div className="text-center flex flex-col items-center justify-center py-10">
         <div className="animate-pulse flex flex-col items-center justify-center">
-          <div className="rounded-md bg-gray-200 h-48 w-48 mb-4"></div>
-          <p>Waiting for QR code to be generated...</p>
+          <div className="rounded-lg bg-secondary/40 h-56 w-56 mb-4"></div>
+          <div className="h-4 w-40 bg-secondary/40 rounded mb-2"></div>
+          <div className="h-3 w-60 bg-secondary/40 rounded"></div>
         </div>
+        <p className="mt-6 text-sm text-foreground/70">Waiting for QR code to be generated...</p>
         {socketConnected ? (
-          <div className="mt-2 text-xs text-green-600">WebSocket connected - waiting for QR code</div>
+          <div className="mt-3 text-xs text-primary/80 flex items-center">
+            <div className="h-1.5 w-1.5 rounded-full bg-primary/80 animate-pulse mr-2"></div>
+            WebSocket connected - waiting for QR code
+          </div>
         ) : (
-          <div className="mt-2 text-xs text-amber-600">WebSocket not connected - try refreshing</div>
+          <Button size="sm" variant="outline" onClick={refreshQRCode} className="mt-4 gap-1 text-xs">
+            <RefreshCw className="h-3.5 w-3.5 mr-1" />
+            Request QR Code
+          </Button>
         )}
       </div>
     );
   };
 
+  // Variants for animation
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { 
+      opacity: 1,
+      transition: { 
+        when: "beforeChildren",
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: { y: 0, opacity: 1 }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <motion.div 
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-8"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold tracking-tight text-gradient">Dashboard</h1>
+          <p className="text-foreground/70 text-sm mt-1">
             Monitor and control your WhatsApp bot.
           </p>
         </div>
@@ -456,199 +519,283 @@ export default function DashboardPage() {
           onClick={() => {
             refreshQRCode();
           }}
-          className="gap-1"
+          className="gap-1 self-end sm:self-auto"
         >
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="h-4 w-4 mr-1" />
           Refresh
         </Button>
       </div>
 
       {error && (
-        <div className="rounded-md bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
+        <div className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive border border-destructive/20">
+          <div className="flex items-start gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <p className="font-medium">Error</p>
+              <p>{error}</p>
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <Bot className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {botStatus === null ? (
-                "Loading..."
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className={botStatus.status ? "text-primary" : isToggling ? "text-amber-500" : "text-destructive"}>
-                    {botStatus.status
-                      ? "Online"
-                      : isToggling
-                        ? "Starting..."
-                        : "Offline"}
-                  </span>
-                  <div
-                    className={`h-3 w-3 rounded-full ${
-                      botStatus.status
-                        ? "bg-primary"
+      <motion.div 
+        className="grid gap-5 md:grid-cols-2 lg:grid-cols-4"
+        variants={containerVariants}
+      >
+        <motion.div variants={itemVariants}>
+          <Card className="overflow-hidden hover-float glass-card h-full">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Status</CardTitle>
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Bot className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {botStatus === null ? (
+                  <div className="h-6 bg-secondary/40 animate-pulse rounded w-28"></div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className={botStatus.status ? "text-primary" : isToggling ? "text-amber-500" : "text-destructive"}>
+                      {botStatus.status
+                        ? "Online"
                         : isToggling
-                          ? "bg-amber-500 animate-pulse"
-                          : "bg-destructive"
-                    }`}
-                  />
-                </div>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground pt-1">
-              {botStatus?.startTime
-                ? `Started ${new Date(botStatus.startTime).toLocaleString()}`
-                : "Not running"
-              }
-            </p>
-            <div className="mt-4">
-              <Button
-                onClick={toggleBot}
-                disabled={isToggling}
-                variant={botStatus?.status ? "destructive" : "default"}
-                className="w-full"
-              >
-                {isToggling
-                  ? <div className="flex items-center gap-2">
-                      <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full"></div>
-                      Processing...
-                    </div>
-                  : botStatus?.status
-                    ? "Stop Bot"
-                    : "Start Bot"
+                          ? "Starting..."
+                          : "Offline"}
+                    </span>
+                    <div
+                      className={`h-3 w-3 rounded-full ${
+                        botStatus.status
+                          ? "bg-primary"
+                          : isToggling
+                            ? "bg-amber-500 animate-pulse"
+                            : "bg-destructive"
+                      }`}
+                    />
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-foreground/60 pt-1">
+                {botStatus?.startTime
+                  ? `Started ${new Date(botStatus.startTime).toLocaleString()}`
+                  : "Not running"
                 }
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+              </p>
+              <div className="mt-4">
+                <Button
+                  onClick={toggleBot}
+                  disabled={isToggling}
+                  variant={botStatus?.status ? "destructive" : "default"}
+                  className={`w-full ${!botStatus?.status && "bg-primary hover:bg-primary-dark primary-glow"}`}
+                >
+                  {isToggling
+                    ? <div className="flex items-center gap-2">
+                        <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full"></div>
+                        Processing...
+                      </div>
+                    : botStatus?.status
+                      ? "Stop Bot"
+                      : "Start Bot"
+                  }
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Messages</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {botStatus === null ? "Loading..." : botStatus.totalMessages.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">Total messages processed</p>
-          </CardContent>
-        </Card>
+        <motion.div variants={itemVariants}>
+          <Card className="hover-float glass-card h-full">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Messages</CardTitle>
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <MessageSquare className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {botStatus === null ? (
+                  <div className="h-6 bg-secondary/40 animate-pulse rounded w-20"></div>
+                ) : (
+                  <div className="flex items-end gap-1">
+                    {botStatus.totalMessages.toLocaleString()}
+                    <span className="text-xs text-foreground/60 mb-1">messages</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-foreground/60">Total messages processed</p>
+              
+              <div className="mt-4 pt-4 border-t border-border/50">
+                <Link href="/dashboard/messages" className="text-xs text-primary hover:underline flex items-center justify-between">
+                  View message history
+                  <ChevronRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {botStatus === null ? "Loading..." : botStatus.activeUsers.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">Unique user conversations</p>
-          </CardContent>
-        </Card>
+        <motion.div variants={itemVariants}>
+          <Card className="hover-float glass-card h-full">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Users className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {botStatus === null ? (
+                  <div className="h-6 bg-secondary/40 animate-pulse rounded w-16"></div>
+                ) : (
+                  <div className="flex items-end gap-1">
+                    {botStatus.activeUsers.toLocaleString()}
+                    <span className="text-xs text-foreground/60 mb-1">users</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-foreground/60">Unique user conversations</p>
+              
+              <div className="mt-4 pt-4 border-t border-border/50">
+                <Link href="/dashboard/users" className="text-xs text-primary hover:underline flex items-center justify-between">
+                  View user analytics
+                  <ChevronRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Uptime</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{uptime}</div>
-            <p className="text-xs text-muted-foreground">
-              {botStatus?.status ? "Current session" : "Last session"}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+        <motion.div variants={itemVariants}>
+          <Card className="hover-float glass-card h-full">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Uptime</CardTitle>
+              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Clock className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {botStatus === null ? (
+                  <div className="h-6 bg-secondary/40 animate-pulse rounded w-24"></div>
+                ) : (
+                  <div className="text-primary">{uptime}</div>
+                )}
+              </div>
+              <p className="text-xs text-foreground/60">
+                {botStatus?.status ? "Current session" : "Last session"}
+              </p>
+              
+              <div className="mt-4 pt-4 border-t border-border/50">
+                <Link href="/dashboard/analytics" className="text-xs text-primary hover:underline flex items-center justify-between">
+                  View performance metrics
+                  <ChevronRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </motion.div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {/* QR Code */}
-        <Card className="col-span-1">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Connect WhatsApp</CardTitle>
-              <CardDescription>
-                Scan this QR code with your WhatsApp mobile app to connect the bot.
-              </CardDescription>
-            </div>
-            {botStatus?.status && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  refreshQRCode();
-                }}
-                className="h-8 w-8 p-0"
-                title="Refresh QR Code"
-              >
-                <RefreshCw className="h-4 w-4" />
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center p-6">
-            {renderQRCode()}
-          </CardContent>
-        </Card>
+        <motion.div variants={itemVariants}>
+          <Card className="hover-float glass-card h-full">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-gradient">Connect WhatsApp</CardTitle>
+                <CardDescription>
+                  Scan this QR code with your WhatsApp mobile app to connect the bot.
+                </CardDescription>
+              </div>
+              {botStatus?.status && !whatsAppConnected && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshQRCode}
+                  className="h-8 w-8 p-0 rounded-full"
+                  title="Refresh QR Code"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              {renderQRCode()}
+            </CardContent>
+          </Card>
+        </motion.div>
 
         {/* Recent messages */}
-        <Card className="col-span-1">
-          <CardHeader>
-            <CardTitle>Recent Messages</CardTitle>
-            <CardDescription>
-              The latest messages processed by your bot.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {recentMessages.length === 0 ? (
-              <div className="py-6 text-center text-muted-foreground">
-                No messages yet
+        <motion.div variants={itemVariants}>
+          <Card className="hover-float glass-card h-full">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-gradient">Recent Messages</CardTitle>
+                  <CardDescription>
+                    The latest interactions processed by your bot.
+                  </CardDescription>
+                </div>
+                <Link href="/dashboard/messages">
+                  <Button variant="ghost" size="sm" className="gap-1 text-xs">
+                    View All
+                    <ChevronRight className="h-3 w-3" />
+                  </Button>
+                </Link>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {recentMessages.slice(0, 5).map((message) => (
-                  <div key={message.id || `${message.userId}-${message.timestamp}`} className="flex gap-4">
-                    <div className={`h-9 w-9 rounded-full flex items-center justify-center ${
-                      message.role === "user" ? "bg-muted" : "bg-primary/10"
-                    }`}>
-                      {message.role === "user" ? (
-                        <Users className="h-5 w-5 text-foreground" />
-                      ) : (
-                        <Bot className="h-5 w-5 text-primary" />
-                      )}
+            </CardHeader>
+            <CardContent>
+              {recentMessages.length === 0 ? (
+                <div className="py-10 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="rounded-full bg-secondary/60 p-4 mb-4">
+                      <MessageSquare className="h-6 w-6 text-foreground/60" />
                     </div>
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        {message.role === "user" ? "User" : "Bot"}
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          {new Date(message.timestamp).toLocaleTimeString()}
-                        </span>
-                      </p>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {message.content}
-                      </p>
-                    </div>
+                    <p className="text-sm font-medium text-foreground/80 mb-1">No messages yet</p>
+                    <p className="text-xs text-foreground/60">Messages will appear here once your bot starts receiving them</p>
                   </div>
-                ))}
-              </div>
-            )}
-            <div className="mt-4 text-center">
-              <Link
-                href="/dashboard/messages"
-                className="text-sm text-primary hover:underline"
-              >
-                View all messages
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {recentMessages.slice(0, 5).map((message) => (
+                    <div key={message.id || `${message.userId}-${message.timestamp}`} className="relative">
+                      <div className="flex gap-3">
+                        <div className={`h-9 w-9 rounded-full flex items-center justify-center ${
+                          message.role === "user" ? "bg-secondary/60" : "bg-primary/10"
+                        }`}>
+                          {message.role === "user" ? (
+                            <Users className="h-4 w-4 text-foreground/80" />
+                          ) : (
+                            <Bot className="h-4 w-4 text-primary" />
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <p className="text-sm font-medium leading-none flex items-center">
+                            {message.role === "user" ? "User" : "Bot"}
+                            <span className="ml-2 text-xs text-foreground/50 font-normal">
+                              {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </span>
+                          </p>
+                          <div className={`text-sm p-2.5 rounded-lg ${
+                            message.role === "user" 
+                              ? "bg-secondary/40 text-foreground/90" 
+                              : "bg-primary/10 text-foreground/90"
+                          }`}>
+                            <p className="line-clamp-2">{message.content}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

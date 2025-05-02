@@ -2,7 +2,7 @@
   "general": {
     "botName": "WhatsApp Assistant",
     "welcomeMessage": "Hello! I'm your WhatsApp assistant. How can I help you today?",
-    "language": "en",
+    "language": "fr",
     "autoReply": true
   },
   "ai": {
