@@ -82,15 +82,26 @@ npm install
 Create a `.env.local` file in the frontend directory with:
 
 ```
-# API Endpoints
-NEXT_PUBLIC_API_BASE_URL=http://localhost:3001/api
+#JWT SECRET
+JWT_SECRET_KEY=
 
-# Authentication
-NEXTAUTH_SECRET=your-secret-here
-NEXTAUTH_URL=http://localhost:3000
+#OPENAI API KEYs
+OPENAI_API_KEY=
 
-# Analytics (optional)
-NEXT_PUBLIC_ANALYTICS_ID=your-analytics-id
+# SUPABASE API KEYs
+SUPABASE_URL=
+SUPABASE_SERVICE_KEY=
+SUPABASE_ANON_KEY=
+SUPABASE_PRIVATE_KEY=
+
+# Connect to Supabase via connection pooling with Supavisor.
+DATABASE_URL=
+
+# Direct connection to the database. Used for migrations.
+DIRECT_URL=
+
+TAVILY_API_KEY=
+
 ```
 
 4. Start both services:
