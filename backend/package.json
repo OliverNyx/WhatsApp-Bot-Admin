@@ -1,9 +1,8 @@
 {
-  "name": "whatsapp-bot",
+  "name": "whatsapp-bot-backend",
   "version": "1.0.0",
   "description": "personal whatsapp bot",
   "main": "node index.js",
-  "dev": "",
   "type": "module",
   "scripts": {
     "start": "node --no-deprecation index.js",

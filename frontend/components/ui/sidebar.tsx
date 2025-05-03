@@ -332,7 +332,6 @@ export function Sidebar() {
       icon: <Layers className="h-5 w-5" />,
       title: "Knowledge Base",
     },
-
     {
       href: "/dashboard/help",
       icon: <HelpCircle className="h-5 w-5" />,
@@ -340,76 +339,156 @@ export function Sidebar() {
     },
   ];
 
+  // Group navigation items
+  const mainNavItems = navItems.slice(0, 5); // Bot Status, Messages, Chat Tester, Users, Analytics
+  const secondaryNavItems = navItems.slice(5); // Settings, Knowledge Base, Help
+
   return (
-    <div className="flex h-screen w-64 flex-col border-r border-white/5 bg-sidebar/80 backdrop-blur-md">
+    <div className="flex h-screen w-64 flex-col border-r border-white/10 bg-sidebar/90 backdrop-blur-xl shadow-xl shadow-primary/5">
       {/* Logo Header */}
-      <div className="flex h-20 items-center border-b border-white/5 px-6">
-        <Link href="/dashboard" className="flex items-center gap-2 group">
+      <div className="flex h-20 items-center border-b border-white/10 px-6 relative overflow-hidden">
+        {/* Animated background effect */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-30 animate-pulse-subtle"></div>
+
+        <Link href="/dashboard" className="flex items-center gap-3 group relative z-10">
           <div className="relative flex items-center justify-center">
-            <div className="absolute inset-0 bg-primary/20 rounded-full blur-md group-hover:blur-lg transition-all duration-500"></div>
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center relative z-10 border border-white/10 group-hover:border-white/20 transition-colors duration-300">
+            {/* Outer glow */}
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-lg group-hover:blur-xl transition-all duration-500 animate-pulse-subtle"></div>
+
+            {/* Logo container with gradient */}
+            <div className="h-11 w-11 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center relative z-10 border border-white/10 group-hover:border-white/20 transition-all duration-300 hover-float">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-white">
                 <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.95 15.18C16.76 15.74 15.92 16.23 15.27 16.36C14.8 16.45 14.18 16.53 12.03 15.75C9.3 14.76 7.63 12.09 7.5 11.89C7.38 11.7 6.5 10.53 6.5 9.31C6.5 8.1 7.13 7.5 7.36 7.25C7.56 7.04 7.84 6.95 8.11 6.95C8.22 6.95 8.31 6.96 8.4 6.96C8.63 6.97 8.74 6.99 8.9 7.38C9.09 7.87 9.58 9.1 9.64 9.23C9.69 9.36 9.75 9.54 9.67 9.71C9.6 9.89 9.54 9.97 9.41 10.12C9.28 10.27 9.15 10.39 9.02 10.55C8.9 10.69 8.76 10.84 8.91 11.11C9.05 11.37 9.57 12.23 10.35 12.93C11.34 13.82 12.14 14.09 12.44 14.22C12.67 14.31 12.94 14.29 13.1 14.13C13.3 13.92 13.55 13.56 13.8 13.2C13.98 12.94 14.21 12.9 14.46 12.99C14.71 13.07 15.92 13.67 16.19 13.8C16.46 13.94 16.63 14 16.69 14.11C16.76 14.23 16.76 14.73 16.95 15.18Z"/>
               </svg>
             </div>
           </div>
+
           <div className="flex flex-col">
-            <span className="font-bold text-xl text-transparent bg-clip-text bg-gradient-to-r from-primary to-white/90">WhatsApp</span>
-            <span className="text-xs text-foreground/60 -mt-1">AI Conversation Suite</span>
+            <span className="font-bold text-xl text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary-light to-white/90 animate-gradient-shift bg-size-200">WhatsApp</span>
+            <span className="text-xs text-foreground/70 -mt-1 tracking-wide">AI Conversation Suite</span>
           </div>
         </Link>
       </div>
 
       {/* Navigation */}
       <div className="flex-1 overflow-auto py-6 px-3 custom-scrollbar">
-        <nav className="grid gap-1.5">
-          {navItems.map((item, index) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-              key={item.href}
-              href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200 relative overflow-hidden group ${
-                  isActive
-                    ? "text-primary bg-primary/10 font-medium before:absolute before:inset-0 before:bg-primary/5 before:rounded-lg shadow-sm"
-                    : "text-foreground/70 hover:text-foreground hover:bg-white/5"
-                }`}
-              >
-                {/* Background Effects */}
-                <div className={`absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 ${isActive ? 'opacity-30' : 'group-hover:opacity-10'} transition-opacity duration-300`}></div>
+        {/* Main Navigation Group */}
+        <div className="mb-6">
+          <div className="px-3 mb-2">
+            <h3 className="text-xs font-medium text-foreground/50 uppercase tracking-wider">Main</h3>
+          </div>
+          <nav className="grid gap-1">
+            {mainNavItems.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-300 relative overflow-hidden group ${
+                    isActive
+                      ? "text-primary font-medium shadow-sm"
+                      : "text-foreground/70 hover:text-foreground"
+                  }`}
+                >
+                  {/* Glass background for active items */}
+                  {isActive && (
+                    <div className="absolute inset-0 bg-primary/10 backdrop-blur-sm rounded-lg border border-primary/20"></div>
+                  )}
 
-                {/* Left Border Accent */}
-                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-primary rounded-full transition-all duration-300 ease-out ${isActive ? 'h-4/5' : 'group-hover:h-1/2'}`}></div>
+                  {/* Hover gradient background */}
+                  <div className={`absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 ${isActive ? 'opacity-30' : 'group-hover:opacity-10'} transition-opacity duration-300 rounded-lg`}></div>
 
-                {/* Icon with glow effect */}
-                <div className={`relative ${isActive ? 'text-primary' : 'text-foreground/70 group-hover:text-foreground/90'} transition-colors duration-200`}>
-                  {isActive && <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>}
-                  <div className="relative z-10">
-                    {item.icon}
+                  {/* Left Border Accent with animation */}
+                  <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-0 bg-gradient-to-b from-primary-light to-primary rounded-full transition-all duration-300 ease-out ${isActive ? 'h-4/5' : 'group-hover:h-1/2'}`}></div>
+
+                  {/* Icon with glow effect */}
+                  <div className={`relative ${isActive ? 'text-primary' : 'text-foreground/70 group-hover:text-foreground/90'} transition-colors duration-200 z-10`}>
+                    {isActive && <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>}
+                    <div className="relative z-10">
+                      {item.icon}
+                    </div>
                   </div>
-                </div>
 
-                {/* Title with subtle animated underline on hover */}
-                <span className="relative">
-                  {item.title}
-                  <span className={`absolute left-0 bottom-0 w-0 h-px bg-primary transition-all duration-300 ${isActive ? 'w-full' : 'group-hover:w-full'}`}></span>
-                </span>
+                  {/* Title with subtle animated underline on hover */}
+                  <span className="relative z-10">
+                    {item.title}
+                    <span className={`absolute left-0 bottom-0 w-0 h-0.5 bg-gradient-to-r from-primary to-primary-light rounded-full transition-all duration-300 ${isActive ? 'w-full' : 'group-hover:w-full'}`}></span>
+                  </span>
 
-                {/* Subtle right indicator for active item */}
-                {isActive && (
-                  <div className="ml-auto">
-                    <div className="h-1.5 w-1.5 rounded-full bg-primary"></div>
+                  {/* Subtle right indicator for active item */}
+                  {isActive && (
+                    <div className="ml-auto z-10">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse-subtle"></div>
+                    </div>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Secondary Navigation Group */}
+        <div>
+          <div className="px-3 mb-2">
+            <h3 className="text-xs font-medium text-foreground/50 uppercase tracking-wider">System</h3>
+          </div>
+          <nav className="grid gap-1">
+            {secondaryNavItems.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-300 relative overflow-hidden group ${
+                    isActive
+                      ? "text-primary font-medium shadow-sm"
+                      : "text-foreground/70 hover:text-foreground"
+                  }`}
+                >
+                  {/* Glass background for active items */}
+                  {isActive && (
+                    <div className="absolute inset-0 bg-primary/10 backdrop-blur-sm rounded-lg border border-primary/20"></div>
+                  )}
+
+                  {/* Hover gradient background */}
+                  <div className={`absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 ${isActive ? 'opacity-30' : 'group-hover:opacity-10'} transition-opacity duration-300 rounded-lg`}></div>
+
+                  {/* Left Border Accent with animation */}
+                  <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-1 h-0 bg-gradient-to-b from-primary-light to-primary rounded-full transition-all duration-300 ease-out ${isActive ? 'h-4/5' : 'group-hover:h-1/2'}`}></div>
+
+                  {/* Icon with glow effect */}
+                  <div className={`relative ${isActive ? 'text-primary' : 'text-foreground/70 group-hover:text-foreground/90'} transition-colors duration-200 z-10`}>
+                    {isActive && <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>}
+                    <div className="relative z-10">
+                      {item.icon}
+                    </div>
                   </div>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+
+                  {/* Title with subtle animated underline on hover */}
+                  <span className="relative z-10">
+                    {item.title}
+                    <span className={`absolute left-0 bottom-0 w-0 h-0.5 bg-gradient-to-r from-primary to-primary-light rounded-full transition-all duration-300 ${isActive ? 'w-full' : 'group-hover:w-full'}`}></span>
+                  </span>
+
+                  {/* Subtle right indicator for active item */}
+                  {isActive && (
+                    <div className="ml-auto z-10">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse-subtle"></div>
+                    </div>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </div>
 
       {/* Footer */}
-      <div className="border-t border-white/5 p-4 backdrop-blur-sm bg-background/5">
-        <div className="flex items-center justify-between">
+      <div className="border-t border-white/10 p-4 backdrop-blur-sm bg-background/5 relative overflow-hidden">
+        {/* Subtle animated gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-20"></div>
+
+        <div className="flex items-center justify-between relative z-10">
           <button
             onClick={async () => {
               try {
@@ -419,12 +498,15 @@ export function Sidebar() {
                 console.error("Logout error:", error);
               }
             }}
-            className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors duration-200 group"
+            className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-all duration-200 group"
           >
-            <div className="relative h-7 w-7 rounded-full bg-white/5 flex items-center justify-center border border-white/5 group-hover:bg-white/10 group-hover:border-white/10 transition-all duration-200">
-              <LogOut className="h-3.5 w-3.5" />
+            <div className="relative h-8 w-8 rounded-full bg-white/5 flex items-center justify-center border border-white/10 group-hover:bg-white/10 group-hover:border-primary/20 transition-all duration-300 group-hover:scale-105">
+              <LogOut className="h-3.5 w-3.5 group-hover:text-primary transition-colors duration-200" />
             </div>
-            <span>Logout</span>
+            <span className="relative">
+              Logout
+              <span className="absolute left-0 bottom-0 w-0 h-px bg-primary transition-all duration-300 group-hover:w-full"></span>
+            </span>
           </button>
           <ThemeToggle />
         </div>
