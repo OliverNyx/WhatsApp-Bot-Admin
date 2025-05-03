@@ -60,3 +60,4 @@ Desktop.ini
 .vscode/
 *.swp
 *.swo 
+/config/

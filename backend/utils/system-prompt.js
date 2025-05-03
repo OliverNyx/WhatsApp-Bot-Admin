@@ -22,19 +22,25 @@ export function getSystemPrompt() {
     const fileContents = fs.readFileSync(filePath, "utf8");
     const dashboardSettings = JSON.parse(fileContents);
 
-    // Return the system prompt from the AI settings section
-    if (
-      dashboardSettings &&
-      dashboardSettings.ai &&
-      dashboardSettings.ai.systemPrompt
-    ) {
-      return dashboardSettings.ai.systemPrompt;
-    } else {
+    // Extract settings
+    const botName = dashboardSettings?.general?.botName || "WhatsApp Assistant";
+    const language = dashboardSettings?.general?.language || "English";
+    const baseSystemPrompt = dashboardSettings?.ai?.systemPrompt;
+
+    // Check if base system prompt exists
+    if (!baseSystemPrompt) {
       console.warn(
-        "System prompt not found in dashboard settings, using fallback"
+        "Base system prompt not found in dashboard settings, using fallback"
       );
       return FALLBACK_PROMPT;
     }
+
+    // Construct the final system prompt
+    // Ensure the base prompt doesn't already contain instructions about name or language
+    // A more robust approach might involve checking if the base prompt already includes similar phrases.
+    const finalSystemPrompt = `You are ${botName}. Respond in ${language}. ${baseSystemPrompt}`;
+
+    return finalSystemPrompt;
   } catch (error) {
     console.error(
       "Error reading system prompt from dashboard settings:",
