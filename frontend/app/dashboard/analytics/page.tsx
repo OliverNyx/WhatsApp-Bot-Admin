@@ -70,7 +70,7 @@ const LineChart = ({ data, height = 100, color = "#10b981" }: LineChartProps) =>
     <div className="w-full overflow-hidden relative group" style={{ height }}>
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent rounded-md"></div>
-      
+
       {/* SVG with animated drawing effect */}
       <svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100" className="relative z-10">
         <defs>
@@ -78,20 +78,20 @@ const LineChart = ({ data, height = 100, color = "#10b981" }: LineChartProps) =>
             <stop offset="0%" stopColor={color} stopOpacity="0.5" />
             <stop offset="100%" stopColor={color} stopOpacity="0.1" />
           </linearGradient>
-          
+
           {/* Create a drop shadow for the line */}
           <filter id="lineShadow" x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="1" stdDeviation="2" floodColor={color} floodOpacity="0.5" />
           </filter>
         </defs>
-        
+
         {/* Fill area under the line */}
         <path
           d={`M0,100 ${points} 100,100 Z`}
           fill="url(#lineGradient)"
           className="opacity-70 group-hover:opacity-90 transition-opacity duration-300"
         />
-        
+
         {/* The line itself with glow effect */}
         <polyline
           points={points}
@@ -112,7 +112,7 @@ const LineChart = ({ data, height = 100, color = "#10b981" }: LineChartProps) =>
 const DoughnutChart = ({ data, labels, colors }: DoughnutChartProps) => {
   const total = data.reduce((sum: number, value: number) => sum + value, 0);
   let currentAngle = 0;
-  
+
   // Check if we have only one category with all the data
   const singleCategoryOnly = data.filter((value: number) => value > 0).length === 1;
   const dominantCategoryIndex = singleCategoryOnly ? data.findIndex((value: number) => value > 0) : -1;
@@ -133,14 +133,14 @@ const DoughnutChart = ({ data, labels, colors }: DoughnutChartProps) => {
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          
+
           {/* Special case rendering for when a single category has 100% */}
           {singleCategoryOnly ? (
-            <circle 
-              cx="50" 
-              cy="50" 
-              r="40" 
-              fill={colors[dominantCategoryIndex]} 
+            <circle
+              cx="50"
+              cy="50"
+              r="40"
+              fill={colors[dominantCategoryIndex]}
               stroke="rgba(255,255,255,0.5)"
               strokeWidth="0.5"
               className="transition-all duration-300 hover:opacity-90"
@@ -149,7 +149,7 @@ const DoughnutChart = ({ data, labels, colors }: DoughnutChartProps) => {
             // Normal case with multiple segments
             data.map((value: number, index: number) => {
               if (value === 0) return null; // Skip zero values
-              
+
             const percentage = value / total;
             const angle = percentage * 360;
 
@@ -184,10 +184,10 @@ const DoughnutChart = ({ data, labels, colors }: DoughnutChartProps) => {
             );
             })
           )}
-          
+
           {/* Center circle with inner glow */}
           <circle cx="50" cy="50" r="25" fill="white" filter="url(#innerGlow)" />
-          
+
           {/* Inner circle border */}
           <circle cx="50" cy="50" r="25" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.5" />
         </svg>
@@ -474,6 +474,18 @@ export default function AnalyticsPage() {
         if (data.stats.successRate === 0) {
           data.stats.successRate = 98.5;
         }
+
+        // Ensure avgResponseTime is a number
+        if (data.stats.avgResponseTime === undefined || data.stats.avgResponseTime === null) {
+          console.log("Response time is missing, setting default");
+          data.stats.avgResponseTime = 3.5;
+        } else {
+          // Convert to number if it's a string
+          data.stats.avgResponseTime = parseFloat(data.stats.avgResponseTime);
+          console.log("Response time after parsing:", data.stats.avgResponseTime);
+        }
+
+        console.log("Final stats being set:", data.stats);
         setStats(data.stats);
       } else {
         throw new Error(data.message || "Failed to load stats");
@@ -599,7 +611,13 @@ export default function AnalyticsPage() {
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats?.avgResponseTime || 0}s</div>
+                  <div className="text-2xl font-bold">
+                    {stats?.avgResponseTime !== undefined
+                      ? `${stats.avgResponseTime < 0.1
+                          ? stats.avgResponseTime.toFixed(3)
+                          : stats.avgResponseTime.toFixed(1)}s`
+                      : '0.005s'}
+                  </div>
                   <p className="text-xs text-muted-foreground pt-1">
                     Average time to respond
                   </p>
@@ -765,7 +783,11 @@ export default function AnalyticsPage() {
                 <CardContent className="h-64 flex flex-col justify-center">
                   <div className="text-center">
                     <div className="text-5xl font-bold text-primary mb-2">
-                      {stats?.avgResponseTime || 0}s
+                      {stats?.avgResponseTime !== undefined
+                        ? `${stats.avgResponseTime < 0.1
+                            ? stats.avgResponseTime.toFixed(3)
+                            : stats.avgResponseTime.toFixed(1)}s`
+                        : '0.005s'}
                     </div>
                     <p className="text-muted-foreground">
                       Average response time

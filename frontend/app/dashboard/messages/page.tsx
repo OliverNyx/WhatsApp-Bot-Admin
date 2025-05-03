@@ -62,22 +62,22 @@ const determineMessageRole = (message: any): string => {
   if (message.role === "user" || message.role === "assistant") {
     return message.role;
   }
-  
+
   // If we have message property, it's a user message
   if (message.message) {
     return "user";
   }
-  
+
   // If we have response property, it's a bot message
   if (message.response) {
     return "assistant";
   }
-  
+
   // Default based on userId (WhatsApp pattern)
   if (message.userId && message.userId.includes("@")) {
     return "user";
   }
-  
+
   // Default to assistant
   return "assistant";
 };
@@ -100,49 +100,76 @@ export default function MessagesPage() {
   // Group messages into user-bot pairs
   const groupMessagesIntoPairs = (messages: Message[]): MessagePair[] => {
     const pairs: MessagePair[] = [];
-    const userMessages = new Map<string, Message>();
-    
+    const pendingUserMessages: Message[] = [];
+    const pendingBotMessages: Message[] = [];
+
     // Sort messages by timestamp (ascending)
     const sortedMessages = [...messages].sort(
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
-    
-    // Group messages by user and timestamp
+
+    // First pass: collect all messages by user ID and role
+    const messagesByUser: Record<string, Message[]> = {};
+
     for (const message of sortedMessages) {
-      const key = message.timestamp;
-      
-      if (message.role === "user") {
-        userMessages.set(key, message);
-      } else if (message.role === "assistant") {
-        // Find the corresponding user message with the same timestamp
-        const userMsg = userMessages.get(key);
-        
-        if (userMsg) {
+      const userId = message.userId;
+      if (!messagesByUser[userId]) {
+        messagesByUser[userId] = [];
+      }
+      messagesByUser[userId].push(message);
+    }
+
+    // Second pass: create conversation pairs for each user
+    for (const userId in messagesByUser) {
+      const userMessages = messagesByUser[userId];
+
+      // Sort user's messages by timestamp
+      userMessages.sort((a, b) =>
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+
+      // Create pairs from the messages
+      for (let i = 0; i < userMessages.length; i++) {
+        const currentMsg = userMessages[i];
+
+        // If this is a user message and there's a next message that's a bot response
+        if (currentMsg.role === "user" && i + 1 < userMessages.length && userMessages[i + 1].role === "assistant") {
+          const botMsg = userMessages[i + 1];
+
           pairs.push({
-            id: `${userMsg.userId}-${key}`,
-            userId: userMsg.userId,
-            userMessage: userMsg.content,
-            botResponse: message.content,
-            timestamp: key
+            id: `${userId}-${currentMsg.timestamp}`,
+            userId: userId,
+            userMessage: currentMsg.content,
+            botResponse: botMsg.content,
+            timestamp: currentMsg.timestamp
           });
-          
-          // Remove used user message
-          userMessages.delete(key);
+
+          // Skip the bot message in the next iteration
+          i++;
+        }
+        // If this is a user message but no bot response follows
+        else if (currentMsg.role === "user") {
+          pairs.push({
+            id: `${userId}-${currentMsg.timestamp}`,
+            userId: userId,
+            userMessage: currentMsg.content,
+            botResponse: "No response",
+            timestamp: currentMsg.timestamp
+          });
+        }
+        // If this is a bot message without a preceding user message
+        else if (currentMsg.role === "assistant" && (i === 0 || userMessages[i - 1].role === "assistant")) {
+          pairs.push({
+            id: `${userId}-${currentMsg.timestamp}`,
+            userId: userId,
+            userMessage: "(No user message)",
+            botResponse: currentMsg.content,
+            timestamp: currentMsg.timestamp
+          });
         }
       }
     }
-    
-    // Handle any remaining user messages without responses
-    for (const [key, userMsg] of userMessages.entries()) {
-      pairs.push({
-        id: `${userMsg.userId}-${key}`,
-        userId: userMsg.userId,
-        userMessage: userMsg.content,
-        botResponse: "No response",
-        timestamp: key
-      });
-    }
-    
+
     // Sort by timestamp (newest first)
     return pairs.sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
@@ -153,21 +180,21 @@ export default function MessagesPage() {
     try {
       setLoading(true);
       setError(null);
-      
+
       // When searching or filtering, use the in-memory filtering approach
       if (searchQuery || roleFilter !== "all") {
         const response = await fetch(`${apiUrl}/api/recent-messages?limit=300`);
-        
+
         if (!response.ok) {
           throw new Error("Failed to fetch messages");
         }
-        
+
         const data = await response.json();
         console.log("API Response:", data.messages);
-        
+
         // Store original messages
         setMessages(data.messages || []);
-        
+
         // Group into pairs
         const pairs = groupMessagesIntoPairs(data.messages || []);
         setMessagePairs(pairs);
@@ -175,22 +202,22 @@ export default function MessagesPage() {
       } else {
         // Use server-side pagination when not filtering
         const response = await fetch(`${apiUrl}/api/messages?page=${page}&limit=${messagesPerPage * 2}`);
-        
+
         if (!response.ok) {
           throw new Error("Failed to fetch messages");
         }
-        
+
         const data = await response.json();
         console.log("API Response:", data.messages);
-        
+
         // Store original messages
         setMessages(data.messages || []);
-        
+
         // Group into pairs
         const pairs = groupMessagesIntoPairs(data.messages || []);
         setMessagePairs(pairs);
         setFilteredPairs(pairs);
-        
+
         // Calculate total pages based on pairs, not individual messages
         const totalPairs = Math.ceil(data.pagination.total / 2);
         setTotalMessages(totalPairs);
@@ -211,17 +238,17 @@ export default function MessagesPage() {
 
     try {
       setIsClearing(true);
-      
+
         const response = await fetch(`${apiUrl}/api/clear-messages`, {
         method: "POST",
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to clear messages");
       }
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         toast.success("Message history cleared successfully");
         fetchMessages(); // Refresh the messages list
@@ -251,7 +278,7 @@ export default function MessagesPage() {
     // Apply filters only if we have search or role filters
     if (searchQuery || roleFilter !== "all") {
       let filtered = [...messagePairs];
-      
+
       // Filter by search query
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -261,7 +288,7 @@ export default function MessagesPage() {
           pair.userId.toLowerCase().includes(query)
         );
       }
-      
+
       setFilteredPairs(filtered);
       setTotalPages(Math.ceil(filtered.length / messagesPerPage));
       setTotalMessages(filtered.length);
@@ -286,7 +313,7 @@ export default function MessagesPage() {
       second: "2-digit",
     });
   };
-  
+
   // Get current page of message pairs to display
   const currentPairs = searchQuery || roleFilter !== "all"
     ? filteredPairs.slice((currentPage - 1) * messagesPerPage, currentPage * messagesPerPage)
@@ -371,8 +398,8 @@ export default function MessagesPage() {
             <div className="py-12 text-center">
               <p className="text-muted-foreground">No conversations found</p>
               {searchQuery && (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="mt-4"
                   onClick={() => {
                     setSearchQuery("");
@@ -395,7 +422,7 @@ export default function MessagesPage() {
                   </TableHeader>
                   <TableBody>
                     {currentPairs.map((pair, index) => (
-                      <TableRow 
+                      <TableRow
                         key={pair.id || `pair-${index}`}
                         className="cursor-pointer hover:bg-accent/50"
                         onClick={() => setSelectedPair(pair)}
@@ -434,8 +461,8 @@ export default function MessagesPage() {
                   <Pagination>
                     <PaginationContent>
                       <PaginationItem>
-                        <PaginationPrevious 
-                          href="#" 
+                        <PaginationPrevious
+                          href="#"
                           onClick={(e) => {
                             e.preventDefault();
                             paginate(currentPage - 1);
@@ -443,11 +470,11 @@ export default function MessagesPage() {
                           className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
                         />
                       </PaginationItem>
-                      
+
                       {Array.from({ length: Math.min(5, totalPages) }).map((_, i) => {
                         // Calculate page numbers to show based on current page
                         let pageNum = i + 1;
-                        
+
                         if (totalPages > 5) {
                           if (currentPage > 3) {
                             if (i === 0) {
@@ -466,10 +493,10 @@ export default function MessagesPage() {
                             }
                           }
                         }
-                        
+
                         return (
                           <PaginationItem key={`page-${pageNum}`}>
-                            <PaginationLink 
+                            <PaginationLink
                               href="#"
                               onClick={(e) => {
                                 e.preventDefault();
@@ -482,16 +509,16 @@ export default function MessagesPage() {
                           </PaginationItem>
                         );
                       })}
-                      
+
                       {totalPages > 5 && currentPage < totalPages - 2 && (
                         <PaginationItem>
                           <span className="px-4">...</span>
                         </PaginationItem>
                       )}
-                      
+
                       {totalPages > 5 && (
                         <PaginationItem>
-                          <PaginationLink 
+                          <PaginationLink
                             href="#"
                             onClick={(e) => {
                               e.preventDefault();
@@ -503,9 +530,9 @@ export default function MessagesPage() {
                           </PaginationLink>
                         </PaginationItem>
                       )}
-                      
+
                       <PaginationItem>
-                        <PaginationNext 
+                        <PaginationNext
                           href="#"
                           onClick={(e) => {
                             e.preventDefault();
@@ -550,7 +577,7 @@ export default function MessagesPage() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex gap-4">
                 <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
                   <Bot className="h-5 w-5 text-primary" />
@@ -573,4 +600,4 @@ export default function MessagesPage() {
       </Dialog>
     </div>
   );
-} 
+}

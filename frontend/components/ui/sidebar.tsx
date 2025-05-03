@@ -13,7 +13,6 @@ import {
   Settings,
   Users,
   Bot,
-  Palette,
   Layers,
   FileText,
   HelpCircle,
@@ -294,7 +293,7 @@ function SidebarBase({
 // Our custom WhatsApp Bot Sidebar component
 export function Sidebar() {
   const pathname = usePathname();
-  
+
   const navItems = [
     {
       href: "/dashboard",
@@ -327,16 +326,11 @@ export function Sidebar() {
       title: "Settings",
     },
     {
-      href: "/dashboard/branding",
-      icon: <Palette className="h-5 w-5" />,
-      title: "Branding",
-    },
-    {
       href: "/dashboard/knowledge",
       icon: <Layers className="h-5 w-5" />,
       title: "Knowledge Base",
     },
-    
+
     {
       href: "/dashboard/help",
       icon: <HelpCircle className="h-5 w-5" />,
@@ -363,7 +357,7 @@ export function Sidebar() {
           </div>
         </Link>
       </div>
-      
+
       {/* Navigation */}
       <div className="flex-1 overflow-auto py-6 px-3 custom-scrollbar">
         <nav className="grid gap-1.5">
@@ -374,17 +368,17 @@ export function Sidebar() {
               key={item.href}
               href={item.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200 relative overflow-hidden group ${
-                  isActive 
-                    ? "text-primary bg-primary/10 font-medium before:absolute before:inset-0 before:bg-primary/5 before:rounded-lg shadow-sm" 
+                  isActive
+                    ? "text-primary bg-primary/10 font-medium before:absolute before:inset-0 before:bg-primary/5 before:rounded-lg shadow-sm"
                     : "text-foreground/70 hover:text-foreground hover:bg-white/5"
                 }`}
               >
                 {/* Background Effects */}
                 <div className={`absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent opacity-0 ${isActive ? 'opacity-30' : 'group-hover:opacity-10'} transition-opacity duration-300`}></div>
-                
+
                 {/* Left Border Accent */}
                 <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-primary rounded-full transition-all duration-300 ease-out ${isActive ? 'h-4/5' : 'group-hover:h-1/2'}`}></div>
-                
+
                 {/* Icon with glow effect */}
                 <div className={`relative ${isActive ? 'text-primary' : 'text-foreground/70 group-hover:text-foreground/90'} transition-colors duration-200`}>
                   {isActive && <div className="absolute inset-0 bg-primary/20 rounded-full blur-md"></div>}
@@ -392,13 +386,13 @@ export function Sidebar() {
                     {item.icon}
                   </div>
                 </div>
-                
+
                 {/* Title with subtle animated underline on hover */}
                 <span className="relative">
                   {item.title}
                   <span className={`absolute left-0 bottom-0 w-0 h-px bg-primary transition-all duration-300 ${isActive ? 'w-full' : 'group-hover:w-full'}`}></span>
                 </span>
-                
+
                 {/* Subtle right indicator for active item */}
                 {isActive && (
                   <div className="ml-auto">
@@ -410,7 +404,7 @@ export function Sidebar() {
           })}
         </nav>
       </div>
-      
+
       {/* Footer */}
       <div className="border-t border-white/5 p-4 backdrop-blur-sm bg-background/5">
         <div className="flex items-center justify-between">

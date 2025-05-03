@@ -37,13 +37,19 @@ export async function runAgent(options = {}) {
       `Running Agent with message: "${message}" (Thread ID: ${threadId})`
     );
 
-    // Create a new agent instance with the latest system prompt
-    // This ensures we always use the most up-to-date settings
+    // Create a new agent instance with the system prompt from cache
+    // This ensures we use the cached version for better performance
+    console.log("Getting system prompt for agent...");
+    const startTime = Date.now();
+    const systemPrompt = await getSystemPrompt(); // Will use cache if available
+    const endTime = Date.now();
+    console.log(`System prompt loaded in ${endTime - startTime}ms`);
+
     const freshAgent = createReactAgent({
       llm: Model,
       tools: agentTools,
       checkpointSaver: agentMemory,
-      prompt: getSystemPrompt(), // Get fresh system prompt for each message
+      prompt: systemPrompt, // Use the awaited system prompt
     });
 
     // Call the agent with the provided message and thread ID for memory persistence

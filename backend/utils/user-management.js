@@ -1,75 +1,78 @@
-import fs from "fs";
-import path from "path";
+import { supabaseClient } from "./supabase.js";
 
-const BLOCKED_USERS_FILE = path.join(
-  process.cwd(),
-  "config",
-  "blocked-users.json"
-);
-
-// Ensure blocked users file exists
-function ensureBlockedUsersFile() {
-  if (!fs.existsSync(BLOCKED_USERS_FILE)) {
-    fs.writeFileSync(
-      BLOCKED_USERS_FILE,
-      JSON.stringify(
-        {
-          blockedUsers: [],
-          blockHistory: [],
-        },
-        null,
-        2
-      )
-    );
-  }
-}
-
-// Get all blocked users
-export function getBlockedUsers() {
-  ensureBlockedUsersFile();
-
+/**
+ * Get all blocked users
+ * @returns {Promise<Array<string>>} Promise resolving to array of blocked user IDs
+ */
+export async function getBlockedUsers() {
   try {
-    const data = fs.readFileSync(BLOCKED_USERS_FILE, "utf8");
-    const blockedData = JSON.parse(data);
-    return blockedData.blockedUsers || [];
+    const { data, error } = await supabaseClient
+      .from("blocked_users")
+      .select("user_id")
+      .eq("is_blocked", true);
+
+    if (error) {
+      throw error;
+    }
+
+    return data ? data.map((item) => item.user_id) : [];
   } catch (error) {
-    console.error("Error reading blocked users file:", error);
+    console.error("Error fetching blocked users:", error);
     return [];
   }
 }
 
-// Check if a user is blocked
-export function isUserBlocked(userId) {
-  const blockedUsers = getBlockedUsers();
-  return blockedUsers.includes(userId);
+/**
+ * Check if a user is blocked
+ * @param {string} userId - User ID to check
+ * @returns {Promise<boolean>} Promise resolving to boolean indicating if user is blocked
+ */
+export async function isUserBlocked(userId) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("blocked_users")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("is_blocked", true)
+      .single();
+
+    if (error && error.code !== "PGRST116") {
+      throw error;
+    }
+
+    return !!data;
+  } catch (error) {
+    console.error("Error checking if user is blocked:", error);
+    return false;
+  }
 }
 
-// Block a user
-export function blockUser(userId, adminId) {
-  ensureBlockedUsersFile();
-
+/**
+ * Block a user
+ * @param {string} userId - User ID to block
+ * @param {string} adminId - Admin ID who is blocking the user
+ * @returns {Promise<Object>} Promise resolving to result object with success status and message
+ */
+export async function blockUser(userId, adminId) {
   try {
-    const data = fs.readFileSync(BLOCKED_USERS_FILE, "utf8");
-    const blockedData = JSON.parse(data);
-
     // Check if user is already blocked
-    if (blockedData.blockedUsers.includes(userId)) {
+    const isAlreadyBlocked = await isUserBlocked(userId);
+
+    if (isAlreadyBlocked) {
       return { success: true, message: "User was already blocked" };
     }
 
     // Add user to blocked list
-    blockedData.blockedUsers.push(userId);
-
-    // Add to history
-    blockedData.blockHistory.push({
-      userId,
-      adminId,
-      action: "block",
-      timestamp: new Date().toISOString(),
+    const { error } = await supabaseClient.from("blocked_users").insert({
+      user_id: userId,
+      blocked_by: adminId,
+      is_blocked: true,
+      blocked_at: new Date().toISOString(),
     });
 
-    // Save back to file
-    fs.writeFileSync(BLOCKED_USERS_FILE, JSON.stringify(blockedData, null, 2));
+    if (error) {
+      throw error;
+    }
 
     return { success: true, message: "User blocked successfully" };
   } catch (error) {
@@ -78,34 +81,35 @@ export function blockUser(userId, adminId) {
   }
 }
 
-// Unblock a user
-export function unblockUser(userId, adminId) {
-  ensureBlockedUsersFile();
-
+/**
+ * Unblock a user
+ * @param {string} userId - User ID to unblock
+ * @param {string} adminId - Admin ID who is unblocking the user
+ * @returns {Promise<Object>} Promise resolving to result object with success status and message
+ */
+export async function unblockUser(userId, adminId) {
   try {
-    const data = fs.readFileSync(BLOCKED_USERS_FILE, "utf8");
-    const blockedData = JSON.parse(data);
+    // Check if user is blocked
+    const isAlreadyBlocked = await isUserBlocked(userId);
 
-    // Check if user is not blocked
-    if (!blockedData.blockedUsers.includes(userId)) {
+    if (!isAlreadyBlocked) {
       return { success: true, message: "User was not blocked" };
     }
 
-    // Remove user from blocked list
-    blockedData.blockedUsers = blockedData.blockedUsers.filter(
-      (id) => id !== userId
-    );
+    // Update blocked status
+    const { error } = await supabaseClient
+      .from("blocked_users")
+      .update({
+        is_blocked: false,
+        blocked_by: adminId, // Update with the admin who unblocked
+        blocked_at: new Date().toISOString(), // Update timestamp
+      })
+      .eq("user_id", userId)
+      .eq("is_blocked", true);
 
-    // Add to history
-    blockedData.blockHistory.push({
-      userId,
-      adminId,
-      action: "unblock",
-      timestamp: new Date().toISOString(),
-    });
-
-    // Save back to file
-    fs.writeFileSync(BLOCKED_USERS_FILE, JSON.stringify(blockedData, null, 2));
+    if (error) {
+      throw error;
+    }
 
     return { success: true, message: "User unblocked successfully" };
   } catch (error) {
@@ -114,16 +118,24 @@ export function unblockUser(userId, adminId) {
   }
 }
 
-// Get block history
-export function getBlockHistory() {
-  ensureBlockedUsersFile();
-
+/**
+ * Get block history
+ * @returns {Promise<Array>} Promise resolving to array of block history records
+ */
+export async function getBlockHistory() {
   try {
-    const data = fs.readFileSync(BLOCKED_USERS_FILE, "utf8");
-    const blockedData = JSON.parse(data);
-    return blockedData.blockHistory || [];
+    const { data, error } = await supabaseClient
+      .from("blocked_users")
+      .select("*")
+      .order("blocked_at", { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    return data || [];
   } catch (error) {
-    console.error("Error reading block history:", error);
+    console.error("Error fetching block history:", error);
     return [];
   }
 }

@@ -56,7 +56,7 @@ export default function DashboardPage() {
 
       // Request the current QR code if available
       socketRef.current?.emit("requestQRCode");
-      
+
       // Also request connection status
       socketRef.current?.emit("requestConnectionStatus");
     });
@@ -74,25 +74,25 @@ export default function DashboardPage() {
     // Listen for QR code events
     socketRef.current.on("qrCode", (qrCode: string) => {
       console.log("WebSocket: QR code received", qrCode?.substring(0, 20) + "...");
-      
+
       // Force a complete state update to ensure UI reflects new state
       setQrText(qrCode);
       setWhatsAppConnected(false);
       setIsToggling(false);
-      
+
       // Update bot status if needed
       setBotStatus(prev => {
-        if (!prev) return { 
-          status: true, 
-          startTime: new Date().toISOString(), 
-          totalMessages: 0, 
-          activeUsers: 0, 
+        if (!prev) return {
+          status: true,
+          startTime: new Date().toISOString(),
+          totalMessages: 0,
+          activeUsers: 0,
           qrCode: qrCode,
           isConnected: true
         };
         return { ...prev, status: true, qrCode };
       });
-      
+
       console.log("States updated after QR code received. isToggling set to false, qrCodeLength:", qrCode.length);
     });
 
@@ -101,35 +101,35 @@ export default function DashboardPage() {
       console.log("WhatsApp client is ready and connected");
       setWhatsAppConnected(true);
       setQrText(null); // Clear QR code when connected
-      
+
       // Update bot status to running
       setBotStatus(prev => {
-        if (!prev) return { 
-          status: true, 
-          startTime: new Date().toISOString(), 
-          totalMessages: 0, 
-          activeUsers: 0, 
+        if (!prev) return {
+          status: true,
+          startTime: new Date().toISOString(),
+          totalMessages: 0,
+          activeUsers: 0,
           qrCode: null,
           isConnected: true
         };
         return { ...prev, status: true };
       });
     });
-    
+
     // Listen for connection status response
     socketRef.current.on("connectionStatus", (status: { connected: boolean }) => {
       console.log("Connection status received:", status);
       if (status.connected) {
         setWhatsAppConnected(true);
         setQrText(null); // Clear QR code when connected
-        
+
         // Update bot status to running
         setBotStatus(prev => {
-          if (!prev) return { 
-            status: true, 
-            startTime: new Date().toISOString(), 
-            totalMessages: 0, 
-            activeUsers: 0, 
+          if (!prev) return {
+            status: true,
+            startTime: new Date().toISOString(),
+            totalMessages: 0,
+            activeUsers: 0,
             qrCode: null,
             isConnected: true
           };
@@ -159,41 +159,60 @@ export default function DashboardPage() {
       if (response.ok) {
         const statusData = await response.json();
         console.log("API bot status check:", statusData);
-        
+
+        // Ensure the status data has all required properties with defaults
+        // Log the raw data to help debug
+        console.log("Raw status data from API:", statusData);
+
+        const safeStatusData = {
+          status: statusData.status || false,
+          startTime: statusData.startTime || null,
+          totalMessages: statusData.totalMessages || 0,
+          // Ensure activeUsers is a number
+          activeUsers: typeof statusData.activeUsers === 'number' ? statusData.activeUsers :
+                      (statusData.activeUsers ? Number(statusData.activeUsers) : 0),
+          qrCode: statusData.qrCode || null,
+          isConnected: statusData.isConnected || false
+        };
+
+        // Log the processed data
+        console.log("Processed status data:", safeStatusData);
+
         // Update the state based on the status
-        setBotStatus(statusData);
-        
+        setBotStatus(safeStatusData);
+
         // ONLY set WhatsAppConnected to true if the API explicitly says it's connected
         // This is important - don't infer from status alone
-        if (statusData.isConnected === true) {
+        if (safeStatusData.isConnected === true) {
           setWhatsAppConnected(true);
           console.log("WhatsApp is connected according to API isConnected=true");
         } else {
           setWhatsAppConnected(false);
           console.log("WhatsApp is NOT connected according to API isConnected=false");
         }
-        
+
         // If there's a QR code, that means we need to scan it
-        if (statusData.qrCode && statusData.qrCode.length > 0) {
-          setQrText(statusData.qrCode);
+        if (safeStatusData.qrCode && safeStatusData.qrCode.length > 0) {
+          setQrText(safeStatusData.qrCode);
           console.log("Got QR code from API status check");
         }
       }
     } catch (err) {
       console.error("Error checking bot status:", err);
+      // Don't update state on error to avoid losing previous valid state
     }
   };
-  
+
   // Add an additional useEffect to check bot status periodically
   useEffect(() => {
     // Check status immediately
     checkBotStatus();
-    
+
     // Then check every 10 seconds as a fallback
     const interval = setInterval(() => {
       checkBotStatus();
     }, 10000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -203,24 +222,51 @@ export default function DashboardPage() {
         // Fetch bot status
         const statusResponse = await fetch("http://localhost:8000/api/status");
         if (!statusResponse.ok) throw new Error("Failed to fetch bot status");
+
         const statusData = await statusResponse.json();
-        setBotStatus(statusData);
+
+        // Ensure the status data has all required properties with defaults
+        // Log the raw data to help debug
+        console.log("Raw status data from API (fetchData):", statusData);
+
+        const safeStatusData = {
+          status: statusData.status || false,
+          startTime: statusData.startTime || null,
+          totalMessages: statusData.totalMessages || 0,
+          // Ensure activeUsers is a number
+          activeUsers: typeof statusData.activeUsers === 'number' ? statusData.activeUsers :
+                      (statusData.activeUsers ? Number(statusData.activeUsers) : 0),
+          qrCode: statusData.qrCode || null,
+          isConnected: statusData.isConnected || false
+        };
+
+        // Log the processed data
+        console.log("Processed status data (fetchData):", safeStatusData);
+
+        setBotStatus(safeStatusData);
 
         // Keep QR code from websocket if it exists
-        if (statusData.qrCode) {
-          setQrText(statusData.qrCode);
+        if (safeStatusData.qrCode) {
+          setQrText(safeStatusData.qrCode);
         }
-        
+
         // If the bot is running, set whatsAppConnected to true
-        if (statusData.status) {
+        if (safeStatusData.status) {
           setWhatsAppConnected(true);
         }
 
         // Fetch recent messages
-        const messagesResponse = await fetch("http://localhost:8000/api/recent-messages");
-        if (!messagesResponse.ok) throw new Error("Failed to fetch recent messages");
-        const messagesData = await messagesResponse.json();
-        setRecentMessages(messagesData.messages || []);
+        try {
+          const messagesResponse = await fetch("http://localhost:8000/api/recent-messages");
+          if (messagesResponse.ok) {
+            const messagesData = await messagesResponse.json();
+            setRecentMessages(messagesData.messages || []);
+          } else {
+            console.warn("Failed to fetch recent messages, but continuing");
+          }
+        } catch (msgErr) {
+          console.warn("Error fetching messages, but continuing:", msgErr);
+        }
 
         setError(null);
       } catch (err) {
@@ -248,7 +294,7 @@ export default function DashboardPage() {
       // Set toggling state and clear any errors
       setIsToggling(true);
       setError(null);
-      
+
       console.log("Toggling bot - current state:", botStatus?.status ? "Online" : "Offline");
 
       // Make the API call to toggle the bot
@@ -266,11 +312,30 @@ export default function DashboardPage() {
       if (statusResponse.ok) {
         const statusData = await statusResponse.json();
         console.log("Updated bot status:", statusData);
-        setBotStatus(statusData);
-        
+
+        // Ensure the status data has all required properties with defaults
+        // Log the raw data to help debug
+        console.log("Raw status data from API (toggleBot):", statusData);
+
+        const safeStatusData = {
+          status: statusData.status || false,
+          startTime: statusData.startTime || null,
+          totalMessages: statusData.totalMessages || 0,
+          // Ensure activeUsers is a number
+          activeUsers: typeof statusData.activeUsers === 'number' ? statusData.activeUsers :
+                      (statusData.activeUsers ? Number(statusData.activeUsers) : 0),
+          qrCode: statusData.qrCode || null,
+          isConnected: statusData.isConnected || false
+        };
+
+        // Log the processed data
+        console.log("Processed status data (toggleBot):", safeStatusData);
+
+        setBotStatus(safeStatusData);
+
         // If we're starting the bot and got a QR code in the response, use it
-        if (statusData.qrCode) {
-          setQrText(statusData.qrCode);
+        if (safeStatusData.qrCode) {
+          setQrText(safeStatusData.qrCode);
           // Since we have a QR code, we're no longer toggling
           setIsToggling(false);
         }
@@ -280,18 +345,18 @@ export default function DashboardPage() {
       if (botStatus?.status) {
         setIsToggling(false);
         setWhatsAppConnected(false);
-      } 
+      }
       // If we're starting the bot, request connection status
       else {
         // Request connection status via socket
         if (socketRef.current && socketConnected) {
           console.log("Requesting connection status after bot toggle");
           socketRef.current.emit("requestConnectionStatus");
-          
+
           // Also request QR code
           console.log("Requesting QR code after bot toggle");
           socketRef.current.emit("requestQRCode");
-          
+
           // Set a timeout to ensure we don't get stuck in toggling state
           setTimeout(() => {
             setIsToggling(false);
@@ -302,7 +367,7 @@ export default function DashboardPage() {
           setIsToggling(false);
         }
       }
-      
+
       // Refresh status
       setRefreshCounter(prev => prev + 1);
     } catch (err) {
@@ -313,7 +378,7 @@ export default function DashboardPage() {
     }
   };
 
-  const uptime = botStatus?.startTime
+  const uptime = botStatus?.startTime && botStatus.startTime !== null
     ? getUptime(new Date(botStatus.startTime), new Date())
     : "-";
 
@@ -339,7 +404,7 @@ export default function DashboardPage() {
       botQrCodeLength: botStatus?.qrCode?.length || 0,
       isConnected: botStatus?.isConnected
     });
-    
+
     // If WhatsApp is connected, show connected message
     if (whatsAppConnected) {
       return (
@@ -359,20 +424,20 @@ export default function DashboardPage() {
         </div>
       );
     }
-    
+
     // Get QR code from either state
     const qrCodeText = qrText || botStatus?.qrCode || "";
 
     // If we have a QR code, display it (even if bot status is not running)
     if (qrCodeText && qrCodeText.length > 0) {
       console.log("Rendering QR code with length:", qrCodeText.length);
-      
+
       return (
         <div className="flex flex-col items-center gap-6 py-6">
           <div className="glass-card p-5 rounded-xl shadow-lg relative overflow-hidden">
             <div className="absolute inset-0 bg-white/5"></div>
             <QRCodeRenderer
-              key={qrCodeText} 
+              key={qrCodeText}
               qrCodeText={qrCodeText}
               size={260}
               onLoad={() => console.log("QR code loaded via QRCodeRenderer")}
@@ -385,17 +450,17 @@ export default function DashboardPage() {
               </Button>
             </div>
           </div>
-          
+
           <div className="text-center max-w-md">
             <p className="text-sm text-foreground/80 font-medium mb-2">
               Scan with WhatsApp to connect
             </p>
-            
+
             <p className="text-xs text-foreground/60">
               Open WhatsApp on your phone, tap Menu or Settings and select WhatsApp Web
             </p>
           </div>
-          
+
           {/* Connection status card */}
           <div className="w-full mt-2 p-4 rounded-lg glass-card">
             <div className="flex items-center gap-3 mb-2">
@@ -422,7 +487,7 @@ export default function DashboardPage() {
         </div>
       );
     }
-    
+
     // If the bot is not running and not toggling, show start message
     if (!botStatus?.status && !isToggling) {
       return (
@@ -434,8 +499,8 @@ export default function DashboardPage() {
           <p className="text-foreground/70 mb-6">
             Start the bot to display the QR code and connect your WhatsApp account.
           </p>
-          <Button 
-            onClick={toggleBot} 
+          <Button
+            onClick={toggleBot}
             className="bg-primary hover:bg-primary-dark primary-glow"
           >
             Start Bot
@@ -485,9 +550,9 @@ export default function DashboardPage() {
   // Variants for animation
   const containerVariants = {
     hidden: { opacity: 0 },
-    visible: { 
+    visible: {
       opacity: 1,
-      transition: { 
+      transition: {
         when: "beforeChildren",
         staggerChildren: 0.1
       }
@@ -500,7 +565,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <motion.div 
+    <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -540,7 +605,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <motion.div 
+      <motion.div
         className="grid gap-5 md:grid-cols-2 lg:grid-cols-4"
         variants={containerVariants}
       >
@@ -619,13 +684,15 @@ export default function DashboardPage() {
                   <div className="h-6 bg-secondary/40 animate-pulse rounded w-20"></div>
                 ) : (
                   <div className="flex items-end gap-1">
-                    {botStatus.totalMessages.toLocaleString()}
+                    {(botStatus.totalMessages !== undefined && botStatus.totalMessages !== null)
+                      ? botStatus.totalMessages.toLocaleString()
+                      : '0'}
                     <span className="text-xs text-foreground/60 mb-1">messages</span>
                   </div>
                 )}
               </div>
               <p className="text-xs text-foreground/60">Total messages processed</p>
-              
+
               <div className="mt-4 pt-4 border-t border-border/50">
                 <Link href="/dashboard/messages" className="text-xs text-primary hover:underline flex items-center justify-between">
                   View message history
@@ -650,13 +717,18 @@ export default function DashboardPage() {
                   <div className="h-6 bg-secondary/40 animate-pulse rounded w-16"></div>
                 ) : (
                   <div className="flex items-end gap-1">
-                    {botStatus.activeUsers.toLocaleString()}
+                    {/* Log the value to help debug */}
+                    {console.log("Active users value:", botStatus.activeUsers)}
+                    {/* Convert to number to ensure proper display */}
+                    {(botStatus.activeUsers !== undefined && botStatus.activeUsers !== null)
+                      ? Number(botStatus.activeUsers).toLocaleString()
+                      : '0'}
                     <span className="text-xs text-foreground/60 mb-1">users</span>
                   </div>
                 )}
               </div>
               <p className="text-xs text-foreground/60">Unique user conversations</p>
-              
+
               <div className="mt-4 pt-4 border-t border-border/50">
                 <Link href="/dashboard/users" className="text-xs text-primary hover:underline flex items-center justify-between">
                   View user analytics
@@ -686,7 +758,7 @@ export default function DashboardPage() {
               <p className="text-xs text-foreground/60">
                 {botStatus?.status ? "Current session" : "Last session"}
               </p>
-              
+
               <div className="mt-4 pt-4 border-t border-border/50">
                 <Link href="/dashboard/analytics" className="text-xs text-primary hover:underline flex items-center justify-between">
                   View performance metrics
@@ -779,8 +851,8 @@ export default function DashboardPage() {
                             </span>
                           </p>
                           <div className={`text-sm p-2.5 rounded-lg ${
-                            message.role === "user" 
-                              ? "bg-secondary/40 text-foreground/90" 
+                            message.role === "user"
+                              ? "bg-secondary/40 text-foreground/90"
                               : "bg-primary/10 text-foreground/90"
                           }`}>
                             <p className="line-clamp-2">{message.content}</p>
@@ -800,21 +872,26 @@ export default function DashboardPage() {
 }
 
 function getUptime(startDate: Date, endDate: Date): string {
-  if (!startDate) return "-";
+  if (!startDate || isNaN(startDate.getTime())) return "-";
 
-  const diff = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
+  try {
+    const diff = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
 
-  if (diff < 0) return "-";
+    if (diff < 0) return "-";
 
-  const days = Math.floor(diff / 86400);
-  const hours = Math.floor((diff % 86400) / 3600);
-  const minutes = Math.floor((diff % 3600) / 60);
+    const days = Math.floor(diff / 86400);
+    const hours = Math.floor((diff % 86400) / 3600);
+    const minutes = Math.floor((diff % 3600) / 60);
 
-  if (days > 0) {
-    return `${days}d ${hours}h ${minutes}m`;
-  } else if (hours > 0) {
-    return `${hours}h ${minutes}m`;
-  } else {
-    return `${minutes}m`;
+    if (days > 0) {
+      return `${days}d ${hours}h ${minutes}m`;
+    } else if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    } else {
+      return `${minutes}m`;
+    }
+  } catch (error) {
+    console.error("Error calculating uptime:", error);
+    return "-";
   }
 }

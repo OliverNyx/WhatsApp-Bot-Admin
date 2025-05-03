@@ -1,15 +1,6 @@
 // Authentication utility functions
-import * as fs from "fs";
-import * as path from "path";
-import { fileURLToPath } from "url";
 import crypto from "crypto";
-
-// Get the directory name in ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Path to the admins JSON file
-const adminsPath = path.resolve(__dirname, "../config/admins.json");
+import { supabaseClient } from "./supabase.js";
 
 /**
  * Hash a password using SHA-256
@@ -24,14 +15,20 @@ export function hashPassword(password) {
  * Verify if credentials are valid
  * @param {string} email - Email address
  * @param {string} password - Password to verify
- * @returns {Object|null} Admin object if authenticated, null otherwise
+ * @returns {Promise<Object|null>} Promise resolving to admin object if authenticated, null otherwise
  */
-export function verifyCredentials(email, password) {
+export async function verifyCredentials(email, password) {
   try {
-    const fileContents = fs.readFileSync(adminsPath, "utf8");
-    const adminsData = JSON.parse(fileContents);
+    // Get admin from Supabase
+    const { data: admin, error } = await supabaseClient
+      .from("admins")
+      .select("*")
+      .eq("email", email)
+      .single();
 
-    const admin = adminsData.admins.find((a) => a.email === email);
+    if (error) {
+      throw error;
+    }
 
     if (!admin) {
       return null; // Admin not found
@@ -39,13 +36,19 @@ export function verifyCredentials(email, password) {
 
     const hashedPassword = hashPassword(password);
 
-    if (admin.passwordHash === hashedPassword) {
+    if (admin.password_hash === hashedPassword) {
       // Update last login time
-      admin.lastLogin = new Date().toISOString();
-      saveAdmins(adminsData);
+      const { error: updateError } = await supabaseClient
+        .from("admins")
+        .update({ last_login: new Date().toISOString() })
+        .eq("id", admin.id);
+
+      if (updateError) {
+        console.error("Error updating last login:", updateError);
+      }
 
       // Return admin without password hash
-      const { passwordHash, ...adminWithoutPassword } = admin;
+      const { password_hash, ...adminWithoutPassword } = admin;
       return adminWithoutPassword;
     }
 
@@ -61,31 +64,40 @@ export function verifyCredentials(email, password) {
  * @param {string} adminId - Admin ID
  * @param {string} currentPassword - Current password
  * @param {string} newPassword - New password
- * @returns {Object} Success status and message
+ * @returns {Promise<Object>} Promise resolving to object with success status and message
  */
-export function changePassword(adminId, currentPassword, newPassword) {
+export async function changePassword(adminId, currentPassword, newPassword) {
   try {
-    const fileContents = fs.readFileSync(adminsPath, "utf8");
-    const adminsData = JSON.parse(fileContents);
+    // Get admin from Supabase
+    const { data: admin, error } = await supabaseClient
+      .from("admins")
+      .select("*")
+      .eq("id", adminId)
+      .single();
 
-    const adminIndex = adminsData.admins.findIndex((a) => a.id === adminId);
+    if (error) {
+      throw error;
+    }
 
-    if (adminIndex === -1) {
+    if (!admin) {
       return { success: false, message: "Admin not found" };
     }
 
-    const admin = adminsData.admins[adminIndex];
     const hashedCurrentPassword = hashPassword(currentPassword);
 
-    if (admin.passwordHash !== hashedCurrentPassword) {
+    if (admin.password_hash !== hashedCurrentPassword) {
       return { success: false, message: "Current password is incorrect" };
     }
 
     // Update password
-    adminsData.admins[adminIndex].passwordHash = hashPassword(newPassword);
+    const { error: updateError } = await supabaseClient
+      .from("admins")
+      .update({ password_hash: hashPassword(newPassword) })
+      .eq("id", adminId);
 
-    // Save updated admins data
-    saveAdmins(adminsData);
+    if (updateError) {
+      throw updateError;
+    }
 
     return { success: true, message: "Password changed successfully" };
   } catch (error) {
@@ -96,16 +108,22 @@ export function changePassword(adminId, currentPassword, newPassword) {
 
 /**
  * Get all admins (without password hashes)
- * @returns {Array} Array of admin objects
+ * @returns {Promise<Array>} Promise resolving to array of admin objects
  */
-export function getAdmins() {
+export async function getAdmins() {
   try {
-    const fileContents = fs.readFileSync(adminsPath, "utf8");
-    const adminsData = JSON.parse(fileContents);
+    // Get admins from Supabase
+    const { data: admins, error } = await supabaseClient
+      .from("admins")
+      .select("*");
+
+    if (error) {
+      throw error;
+    }
 
     // Return admins without password hashes
-    return adminsData.admins.map((admin) => {
-      const { passwordHash, ...adminWithoutPassword } = admin;
+    return (admins || []).map((admin) => {
+      const { password_hash, ...adminWithoutPassword } = admin;
       return adminWithoutPassword;
     });
   } catch (error) {
@@ -115,54 +133,49 @@ export function getAdmins() {
 }
 
 /**
- * Save admins data to file
- * @param {Object} adminsData - Admins data object
- * @returns {boolean} Success status
- */
-function saveAdmins(adminsData) {
-  try {
-    fs.writeFileSync(adminsPath, JSON.stringify(adminsData, null, 2), "utf8");
-    return true;
-  } catch (error) {
-    console.error("Error saving admins data:", error);
-    return false;
-  }
-}
-
-/**
  * Create a new admin
  * @param {Object} adminData - Admin data
- * @returns {Object} Success status and message
+ * @returns {Promise<Object>} Promise resolving to object with success status and message
  */
-export function createAdmin(adminData) {
+export async function createAdmin(adminData) {
   try {
-    const fileContents = fs.readFileSync(adminsPath, "utf8");
-    const adminsData = JSON.parse(fileContents);
-
     // Check if email already exists
-    if (adminsData.admins.some((a) => a.email === adminData.email)) {
+    const { data: existingAdmin, error: checkError } = await supabaseClient
+      .from("admins")
+      .select("id")
+      .eq("email", adminData.email)
+      .single();
+
+    if (checkError && checkError.code !== "PGRST116") {
+      throw checkError;
+    }
+
+    if (existingAdmin) {
       return { success: false, message: "Email already exists" };
     }
 
     // Create new admin object
     const newAdmin = {
-      id: `admin${Date.now()}`,
       email: adminData.email,
       name: adminData.name,
-      passwordHash: hashPassword(adminData.password),
+      password_hash: hashPassword(adminData.password),
       role: adminData.role || "admin",
-      lastLogin: null,
-      createdAt: new Date().toISOString(),
+      created_at: new Date().toISOString(),
     };
 
-    // Add to admins array
-    adminsData.admins.push(newAdmin);
+    // Insert into Supabase
+    const { data, error } = await supabaseClient
+      .from("admins")
+      .insert(newAdmin)
+      .select()
+      .single();
 
-    // Save updated admins data
-    saveAdmins(adminsData);
+    if (error) {
+      throw error;
+    }
 
     // Return success without password hash
-    const { passwordHash, ...adminWithoutPassword } = newAdmin;
+    const { password_hash, ...adminWithoutPassword } = data;
     return {
       success: true,
       message: "Admin created successfully",

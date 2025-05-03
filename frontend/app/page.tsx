@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, MessageSquare, BarChart, Settings, Layers, Zap, Upload, Shield, PenTool, RefreshCw, Check, Phone } from "lucide-react";
+import { ArrowRight, Bot, MessageSquare, BarChart, Settings, Layers, Zap, Upload, Shield, RefreshCw, Check, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motion } from "framer-motion";
@@ -30,9 +30,9 @@ export default function Home() {
       {/* Header */}
       <header className="sticky top-0 z-40 backdrop-blur-md border-b border-border/40 glass-morphism">
         <div className="max-w-screen-xl mx-auto flex h-18 items-center justify-between px-6 sm:px-8">
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }} 
-            animate={{ opacity: 1, x: 0 }} 
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
             className="flex items-center gap-3"
           >
@@ -47,17 +47,17 @@ export default function Home() {
               <span className="text-[10px] uppercase tracking-widest font-medium text-foreground/60">AI Conversation Suite</span>
           </div>
           </motion.div>
-          
+
           <div className="flex items-center gap-6">
-            <motion.nav 
-              initial={{ opacity: 0, y: 10 }} 
-              animate={{ opacity: 1, y: 0 }} 
+            <motion.nav
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
               className="hidden md:flex gap-8"
             >
               {["Features", "Why Choose Us", "How It Works"].map((item, i) => (
-                <Link 
-                  key={item} 
+                <Link
+                  key={item}
                   href={`#${item.toLowerCase().replace(/\s+/g, '-')}`}
                   className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors relative group"
                 >
@@ -66,12 +66,12 @@ export default function Home() {
               </Link>
               ))}
             </motion.nav>
-            
+
             <ThemeToggle />
-            
+
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }} 
-              animate={{ opacity: 1, scale: 1 }} 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.3, delay: 0.3 }}
             >
             <Link href="/dashboard">
@@ -84,50 +84,50 @@ export default function Home() {
           </div>
         </div>
       </header>
-      
+
       <main className="flex-1">
         {/* Hero Section */}
         <section className="py-20 md:py-28 border-b border-border/40 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--primary-light)_0%,transparent_70%)] opacity-10 -z-10"></div>
-          
-          <motion.div 
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 1 }}
             className="max-w-screen-xl mx-auto px-6 sm:px-8 relative"
           >
             <div className="max-w-3xl mx-auto text-center space-y-6">
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }} 
-                animate={{ opacity: 1, y: 0 }} 
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="inline-block rounded-full bg-primary/10 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-primary mb-2 border border-primary/20 shadow-sm"
               >
                 Intelligent WhatsApp Bot Platform
               </motion.div>
-              
-              <motion.h1 
-                initial={{ opacity: 0, y: 20 }} 
-                animate={{ opacity: 1, y: 0 }} 
+
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground tracking-tight"
               >
                 <span className="text-gradient">AI-Powered</span> WhatsApp<br />
                 Bot for Your Business
               </motion.h1>
-              
-              <motion.p 
-                initial={{ opacity: 0, y: 20 }} 
-                animate={{ opacity: 1, y: 0 }} 
+
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
                 className="text-foreground/70 max-w-2xl mx-auto text-lg"
               >
                 Automate customer interactions, provide 24/7 support, and boost engagement with our advanced WhatsApp automation platform.
               </motion.p>
-              
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }} 
-                animate={{ opacity: 1, y: 0 }} 
+
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.5 }}
                 className="flex flex-col sm:flex-row gap-4 justify-center pt-6 sm:pt-8"
               >
@@ -145,11 +145,11 @@ export default function Home() {
                 </Link>
               </motion.div>
             </div>
-            
+
             {/* Floating illustration or preview */}
-            <motion.div 
-              initial={{ opacity: 0, y: 40 }} 
-              animate={{ opacity: 1, y: 0 }} 
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.7 }}
               className="mt-16 flex justify-center"
             >
@@ -164,9 +164,9 @@ export default function Home() {
                   <div className="mx-auto text-xs font-medium text-white/70">WhatsApp Bot Dashboard</div>
                 </div>
                 <div className="absolute inset-0 mt-14">
-                  <img 
-                    src="/dashboard.png" 
-                    alt="WhatsApp Bot Dashboard" 
+                  <img
+                    src="/dashboard.png"
+                    alt="WhatsApp Bot Dashboard"
                     className="w-full h-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
@@ -175,25 +175,25 @@ export default function Home() {
             </motion.div>
           </motion.div>
         </section>
-        
+
         {/* Key Features */}
         <section id="features" className="py-20 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--accent)_0%,transparent_70%)] opacity-10 -z-10"></div>
-          
+
           <div className="max-w-screen-xl mx-auto px-6 sm:px-8 relative z-10">
             <div className="text-center mb-16">
-              <motion.h2 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.h2
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
                 viewport={{ once: true }}
                 className="text-3xl font-bold mb-4 text-gradient inline-block"
               >
                 Powerful Features
               </motion.h2>
-              <motion.p 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 viewport={{ once: true }}
                 className="text-foreground/70 max-w-xl mx-auto text-lg"
@@ -201,20 +201,19 @@ export default function Home() {
                 Everything you need to create, manage, and optimize your WhatsApp bot experience.
               </motion.p>
             </div>
-            
+
             <div className="grid gap-8 grid-cols-1 md:grid-cols-3">
               {[
                 { icon: Bot, title: "Bot Control", description: "Start, stop, and monitor your bot's status with a simple interface.", link: "/dashboard" },
                 { icon: MessageSquare, title: "Chat Management", description: "View conversation history and manage user interactions.", link: "/dashboard/messages" },
                 { icon: Settings, title: "Advanced Settings", description: "Configure AI models, temperature, and bot behavior.", link: "/dashboard/settings" },
                 { icon: BarChart, title: "Analytics", description: "Track usage statistics, success rates, and performance metrics.", link: "/dashboard/analytics" },
-                { icon: PenTool, title: "Branding", description: "Customize colors, logo, and appearance for white-labeling.", link: "/dashboard/branding" },
                 { icon: Upload, title: "Knowledge Base", description: "Upload documents to train your bot with custom information.", link: "/dashboard/knowledge" }
               ].map((feature, i) => (
-                <motion.div 
+                <motion.div
                   key={feature.title}
-                  initial={{ opacity: 0, y: 20 }} 
-                  whileInView={{ opacity: 1, y: 0 }} 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: i * 0.1 }}
                   viewport={{ once: true }}
                   className="group"
@@ -232,11 +231,11 @@ export default function Home() {
                 </motion.div>
               ))}
             </div>
-            
+
             {/* Analytics Feature Showcase */}
-            <motion.div 
-              initial={{ opacity: 0, y: 40 }} 
-              whileInView={{ opacity: 1, y: 0 }} 
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.3 }}
               viewport={{ once: true }}
               className="mt-20"
@@ -245,7 +244,7 @@ export default function Home() {
                 <h3 className="text-2xl font-bold text-gradient inline-block mb-2">Powerful Analytics Dashboard</h3>
                 <p className="text-foreground/70 max-w-2xl mx-auto">Track key metrics, monitor performance, and gain valuable insights into your bot's interactions.</p>
               </div>
-              
+
               <div className="relative w-full max-w-4xl mx-auto aspect-[16/9] overflow-hidden rounded-2xl shadow-2xl border border-white/20 bg-gradient-to-br from-black/30 to-black/10 backdrop-blur-md">
                 <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:20px_20px]"></div>
                 <div className="absolute top-0 left-0 right-0 h-14 bg-black/20 border-b border-white/10 backdrop-blur-md flex items-center px-4">
@@ -257,20 +256,20 @@ export default function Home() {
                   <div className="mx-auto text-xs font-medium text-white/70">Analytics Dashboard</div>
                 </div>
                 <div className="absolute inset-0 mt-14">
-                  <img 
-                    src="/analytics.png" 
-                    alt="WhatsApp Bot Analytics Dashboard" 
+                  <img
+                    src="/analytics.png"
+                    alt="WhatsApp Bot Analytics Dashboard"
                     className="w-full h-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
                 </div>
-                
+
                 {/* Floating annotations */}
                 <div className="absolute top-1/4 right-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg p-3 shadow-xl max-w-xs transform hover:scale-105 transition-transform duration-300">
                   <h4 className="text-sm font-semibold text-white mb-1">Real-time Metrics</h4>
                   <p className="text-xs text-white/80">Monitor message volume, response times, and success rates with live updates.</p>
                 </div>
-                
+
                 <div className="absolute bottom-1/4 left-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg p-3 shadow-xl max-w-xs transform hover:scale-105 transition-transform duration-300">
                   <h4 className="text-sm font-semibold text-white mb-1">User Behavior Insights</h4>
                   <p className="text-xs text-white/80">Understand when your users are most active and what they're asking about.</p>
@@ -279,25 +278,25 @@ export default function Home() {
             </motion.div>
           </div>
         </section>
-        
+
         {/* Why Choose Our Bot */}
         <section id="why-choose-us" className="py-20 relative overflow-hidden bg-secondary/30 backdrop-blur-md">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--primary-light)_0%,transparent_70%)] opacity-10 -z-10"></div>
-          
+
           <div className="max-w-screen-xl mx-auto px-6 sm:px-8 relative z-10">
             <div className="text-center mb-16">
-              <motion.h2 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.h2
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
                 viewport={{ once: true }}
                 className="text-3xl font-bold mb-4 text-gradient inline-block"
               >
                 Why Choose Our WhatsApp Bot
               </motion.h2>
-              <motion.p 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 viewport={{ once: true }}
                 className="text-foreground/70 max-w-xl mx-auto text-lg"
@@ -305,7 +304,7 @@ export default function Home() {
                 Designed to deliver exceptional customer experiences while saving you time and resources.
               </motion.p>
             </div>
-            
+
             <div className="grid gap-6 md:grid-cols-3">
               {[
                 { icon: Zap, title: "Instant Responses", description: "Provide immediate answers to customer queries 24/7, improving satisfaction." },
@@ -315,10 +314,10 @@ export default function Home() {
                 { icon: BarChart, title: "Detailed Analytics", description: "Gain insights into customer interactions, popular queries, and bot performance." },
                 { icon: Bot, title: "GPT-4o Powered", description: "Leverages OpenAI's most advanced AI models for human-like conversation capabilities." }
               ].map((feature, i) => (
-                <motion.div 
+                <motion.div
                   key={feature.title}
-                  initial={{ opacity: 0, y: 20 }} 
-                  whileInView={{ opacity: 1, y: 0 }} 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: i * 0.1 }}
                   viewport={{ once: true }}
                 >
@@ -336,25 +335,25 @@ export default function Home() {
             </div>
           </div>
         </section>
-        
+
         {/* How It Works */}
         <section id="how-it-works" className="py-20 relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--accent)_0%,transparent_70%)] opacity-10 -z-10"></div>
-          
+
           <div className="max-w-screen-xl mx-auto px-6 sm:px-8 relative z-10">
             <div className="text-center mb-16">
-              <motion.h2 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.h2
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
                 viewport={{ once: true }}
                 className="text-3xl font-bold mb-4 text-gradient inline-block"
               >
                 How It Works
               </motion.h2>
-              <motion.p 
-                initial={{ opacity: 0, y: 20 }} 
-                whileInView={{ opacity: 1, y: 0 }} 
+              <motion.p
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 viewport={{ once: true }}
                 className="text-foreground/70 max-w-xl mx-auto text-lg"
@@ -362,17 +361,17 @@ export default function Home() {
                 Getting started with our WhatsApp bot is quick and easy.
               </motion.p>
             </div>
-            
+
             <div className="grid gap-10 md:grid-cols-3">
               {[
                 { step: 1, title: "Setup Your Bot", description: "Sign in to the dashboard, configure your settings, and start the WhatsApp bot service." },
                 { step: 2, title: "Upload Knowledge", description: "Add documents to your knowledge base so the bot can answer questions about your business." },
                 { step: 3, title: "Connect & Deploy", description: "Scan the QR code with WhatsApp and your bot is ready to interact with customers." }
               ].map((item, i) => (
-                <motion.div 
+                <motion.div
                   key={item.step}
-                  initial={{ opacity: 0, y: 20 }} 
-                  whileInView={{ opacity: 1, y: 0 }} 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: i * 0.2 }}
                   viewport={{ once: true }}
                   className="relative"
@@ -401,16 +400,16 @@ export default function Home() {
             </div>
           </div>
         </section>
-        
+
         {/* Call to Action */}
         <section className="py-20 relative overflow-hidden border-t border-border/40">
           <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5 -z-10"></div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--primary)_0%,transparent_70%)] opacity-5 -z-10"></div>
-          
+
           <div className="max-w-screen-xl mx-auto px-6 sm:px-8 relative z-10">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }} 
-              whileInView={{ opacity: 1, y: 0 }} 
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
               viewport={{ once: true }}
               className="max-w-2xl mx-auto text-center space-y-6"
@@ -431,10 +430,10 @@ export default function Home() {
           </div>
         </section>
       </main>
-      
+
       <footer className="border-t border-border/40 py-12 backdrop-blur-md relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_var(--primary-light)_0%,transparent_70%)] opacity-5 -z-10"></div>
-        
+
         <div className="max-w-screen-xl mx-auto px-6 sm:px-8 relative z-10">
           <div className="grid gap-10 md:grid-cols-4">
             <div>
@@ -450,7 +449,7 @@ export default function Home() {
                 Intelligent customer communication solution for modern businesses.
               </p>
             </div>
-            
+
             <div>
               <h3 className="font-semibold mb-4 text-foreground">Features</h3>
               <ul className="space-y-3">
@@ -468,7 +467,7 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-            
+
             <div>
               <h3 className="font-semibold mb-4 text-foreground">Resources</h3>
               <ul className="space-y-3">
@@ -484,7 +483,7 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-            
+
             <div>
               <h3 className="font-semibold mb-4 text-foreground">Legal</h3>
               <ul className="space-y-3">
@@ -501,7 +500,7 @@ export default function Home() {
               </ul>
             </div>
           </div>
-          
+
           <div className="mt-12 pt-8 border-t border-border/40">
             <div className="flex flex-col sm:flex-row justify-between items-center gap-6">
               <p className="text-xs text-foreground/50">
@@ -519,9 +518,9 @@ export default function Home() {
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
                   ), link: "#" },
                 ].map((social, i) => (
-                <Link 
-                    key={i} 
-                    href={social.link} 
+                <Link
+                    key={i}
+                    href={social.link}
                     className="text-foreground/50 hover:text-primary transition-colors duration-200"
                 >
                     {social.icon({ className: "h-4 w-4" })}

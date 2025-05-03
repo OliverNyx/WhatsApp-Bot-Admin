@@ -57,8 +57,10 @@ import {
   getBlockedUsers,
 } from "./utils/user-management.js";
 // Check for required environment variables
+
 const requiredEnvVars = ["OPENAI_API_KEY"];
 const missingEnvVars = requiredEnvVars.filter((envVar) => !process.env[envVar]);
+
 if (missingEnvVars.length > 0) {
   console.error(
     `Error: Missing required environment variables: ${missingEnvVars.join(
@@ -139,11 +141,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 // Bot state is managed by the WhatsApp service
 
-// Settings storage
-const settingsPath = path.resolve(
-  __dirname,
-  "./config/dashboard_settings.json"
-);
+// Default settings
 const defaultSettings = {
   general: {
     botName: "WhatsApp Assistant",
@@ -165,15 +163,52 @@ const defaultSettings = {
   },
 };
 
-// Ensure settings file exists
-if (!fs.existsSync(settingsPath)) {
-  fs.writeFileSync(settingsPath, JSON.stringify(defaultSettings, null, 2));
-}
-
-// Load settings
-function getSettings() {
+/**
+ * Load settings from Supabase
+ * @returns {Promise<Object>} Promise resolving to settings object
+ */
+async function getSettings() {
   try {
-    const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
+    // Get all settings categories
+    const categories = ["general", "ai", "advanced"];
+    const settings = {};
+
+    // Fetch each category
+    for (const category of categories) {
+      const { data, error } = await supabaseClient
+        .from("settings")
+        .select("settings_data")
+        .eq("category", category)
+        .single();
+
+      if (error && error.code !== "PGRST116") {
+        console.error(`Error fetching ${category} settings:`, error);
+      }
+
+      // If settings exist, use them; otherwise use defaults
+      if (data) {
+        settings[category] = data.settings_data;
+      } else {
+        // If settings don't exist, create them with defaults
+        settings[category] = defaultSettings[category];
+
+        // Insert default settings into Supabase
+        const { error: insertError } = await supabaseClient
+          .from("settings")
+          .insert({
+            category,
+            settings_data: defaultSettings[category],
+          });
+
+        if (insertError) {
+          console.error(
+            `Error inserting default ${category} settings:`,
+            insertError
+          );
+        }
+      }
+    }
+
     return settings;
   } catch (error) {
     console.error("Error loading settings:", error);
@@ -181,21 +216,66 @@ function getSettings() {
   }
 }
 
-// Save settings
-function saveSettings(settings) {
+/**
+ * Save settings to Supabase
+ * @param {Object} settings - Settings object to save
+ * @returns {Promise<boolean>} Promise resolving to success status
+ */
+async function saveSettings(settings) {
   try {
-    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+    // For each category in settings
+    for (const [category, data] of Object.entries(settings)) {
+      // First check if the category exists
+      const { data: existingData, error: checkError } = await supabaseClient
+        .from("settings")
+        .select("id")
+        .eq("category", category)
+        .maybeSingle();
+
+      if (checkError) {
+        console.error(`Error checking ${category} settings:`, checkError);
+        return false;
+      }
+
+      let error;
+
+      if (existingData) {
+        // Update existing record
+        const { error: updateError } = await supabaseClient
+          .from("settings")
+          .update({
+            settings_data: data,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("category", category);
+
+        error = updateError;
+      } else {
+        // Insert new record
+        const { error: insertError } = await supabaseClient
+          .from("settings")
+          .insert({
+            category,
+            settings_data: data,
+            updated_at: new Date().toISOString(),
+          });
+
+        error = insertError;
+      }
+
+      if (error) {
+        console.error(`Error saving ${category} settings:`, error);
+        return false;
+      }
+    }
+
     return true;
   } catch (error) {
     console.error("Error saving settings:", error);
     return false;
   }
 }
-// Path to the dashboard settings JSON file
-const dashboardSettingsPath = path.resolve(
-  __dirname,
-  "./config/dashboard_settings.json"
-);
+
 // Define API handlers
 // Handler for the  agent endpoint
 async function handleCREAgent(req, res) {
@@ -225,9 +305,11 @@ function handleHealthCheck(req, res) {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 }
 // Handler for getting the system prompt
-function handleGetSystemPrompt(req, res) {
+async function handleGetSystemPrompt(req, res) {
   try {
-    const systemPrompt = getSystemPrompt();
+    // Check if we should force refresh from the database
+    const forceRefresh = req.query.refresh === "true";
+    const systemPrompt = await getSystemPrompt(forceRefresh);
     res.json({ systemPrompt });
   } catch (error) {
     console.error("Error getting system prompt:", error);
@@ -239,7 +321,7 @@ function handleGetSystemPrompt(req, res) {
   }
 }
 // Handler for updating the system prompt
-function handleUpdateSystemPrompt(req, res) {
+async function handleUpdateSystemPrompt(req, res) {
   try {
     const { systemPrompt } = req.body;
     if (!systemPrompt) {
@@ -248,13 +330,16 @@ function handleUpdateSystemPrompt(req, res) {
     }
 
     // Get current settings
-    const settings = getSettings();
+    const settings = await getSettings();
 
     // Update the system prompt in the AI settings
     settings.ai.systemPrompt = systemPrompt;
 
     // Save the updated settings
-    if (saveSettings(settings)) {
+    if (await saveSettings(settings)) {
+      // Force refresh the system prompt to update the cache
+      await getSystemPrompt(true);
+
       res.json({
         success: true,
         message: "System prompt updated successfully",
@@ -536,7 +621,7 @@ function processDocumentsForClient(documents) {
 }
 
 // Authentication routes
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   try {
     console.log("Login request received:", req.body);
     const { email, password } = req.body;
@@ -548,7 +633,7 @@ app.post("/api/auth/login", (req, res) => {
       });
     }
 
-    const admin = verifyCredentials(email, password);
+    const admin = await verifyCredentials(email, password);
 
     if (admin) {
       // Do not send password hash back to client
@@ -572,7 +657,7 @@ app.post("/api/auth/login", (req, res) => {
   }
 });
 
-app.post("/api/auth/change-password", (req, res) => {
+app.post("/api/auth/change-password", async (req, res) => {
   try {
     const { adminId, currentPassword, newPassword } = req.body;
 
@@ -583,7 +668,7 @@ app.post("/api/auth/change-password", (req, res) => {
       });
     }
 
-    const result = changePassword(adminId, currentPassword, newPassword);
+    const result = await changePassword(adminId, currentPassword, newPassword);
     res.json(result);
   } catch (error) {
     console.error("Change password error:", error);
@@ -594,9 +679,9 @@ app.post("/api/auth/change-password", (req, res) => {
   }
 });
 
-app.get("/api/auth/admins", (req, res) => {
+app.get("/api/auth/admins", async (req, res) => {
   try {
-    const admins = getAdmins();
+    const admins = await getAdmins();
     res.json({
       success: true,
       admins,
@@ -610,7 +695,7 @@ app.get("/api/auth/admins", (req, res) => {
   }
 });
 
-app.post("/api/auth/create-admin", (req, res) => {
+app.post("/api/auth/create-admin", async (req, res) => {
   try {
     console.log("Create admin request received:", req.body);
     const { email, name, password, role } = req.body;
@@ -622,7 +707,7 @@ app.post("/api/auth/create-admin", (req, res) => {
       });
     }
 
-    const result = createAdmin({
+    const result = await createAdmin({
       email,
       name,
       password,
@@ -645,9 +730,10 @@ app.get("/logout", (req, res) => {
 });
 
 // API endpoint to get WhatsApp bot status
-app.get("/api/status", (req, res) => {
+app.get("/api/status", async (req, res) => {
   try {
-    const status = getWhatsAppStatus();
+    // Get the WhatsApp status - await it since it's now async
+    const status = await getWhatsAppStatus();
     const isConnected = isWhatsAppClientConnected();
 
     // Combine the status with the connected state
@@ -658,6 +744,21 @@ app.get("/api/status", (req, res) => {
       status: status.isRunning || isConnected,
     };
 
+    // Debug the active users count
+    console.log("API endpoint - status.activeUsers:", status.activeUsers);
+    console.log(
+      "API endpoint - typeof status.activeUsers:",
+      typeof status.activeUsers
+    );
+
+    // Force activeUsers to be a number if it's not already
+    if (typeof statusWithConnection.activeUsers !== "number") {
+      console.log("Converting activeUsers to number");
+      statusWithConnection.activeUsers =
+        Number(statusWithConnection.activeUsers) || 0;
+    }
+
+    console.log("Sending status to client:", statusWithConnection);
     res.json(statusWithConnection);
   } catch (error) {
     console.error("Error getting WhatsApp status:", error);
@@ -787,7 +888,8 @@ app.get("/api/qrcode", async (req, res) => {
 
 app.post("/api/toggle-bot", async (req, res) => {
   try {
-    const status = getWhatsAppStatus();
+    // Get the WhatsApp status - await it since it's now async
+    const status = await getWhatsAppStatus();
 
     if (!status.isRunning) {
       // Start the WhatsApp bot
@@ -838,7 +940,7 @@ app.post("/api/test-message", async (req, res) => {
 });
 
 // API endpoint for recent messages
-app.get("/api/recent-messages", (req, res) => {
+app.get("/api/recent-messages", async (req, res) => {
   try {
     // Get the limit from query parameters (default to 100)
     const limit = parseInt(req.query.limit) || 100;
@@ -846,8 +948,8 @@ app.get("/api/recent-messages", (req, res) => {
     // Validate limit to prevent unreasonable values
     const validLimit = Math.min(Math.max(limit, 10), 500);
 
-    // Get the messages from our JSON storage
-    const messages = getRecentMessages(validLimit);
+    // Get the messages from our Supabase storage
+    const messages = await getRecentMessages(validLimit);
 
     res.json({
       success: true,
@@ -860,9 +962,9 @@ app.get("/api/recent-messages", (req, res) => {
 });
 
 // API endpoint to clear message history
-app.post("/api/clear-messages", (req, res) => {
+app.post("/api/clear-messages", async (req, res) => {
   try {
-    const success = clearMessages();
+    const success = await clearMessages();
 
     if (success) {
       // Also reset the WhatsApp stats to keep them in sync
@@ -885,7 +987,7 @@ app.post("/api/clear-messages", (req, res) => {
 });
 
 // API endpoint for performance stats
-app.get("/api/performance-stats", (req, res) => {
+app.get("/api/performance-stats", async (req, res) => {
   try {
     // Get the time period from query parameters (default to 30 days)
     const period = parseInt(req.query.period) || 30;
@@ -894,7 +996,7 @@ app.get("/api/performance-stats", (req, res) => {
     const validPeriod = Math.min(Math.max(period, 1), 365);
 
     // Get enhanced stats with the specified period
-    const stats = getStats(validPeriod);
+    const stats = await getStats(validPeriod);
 
     res.json({
       success: true,
@@ -917,7 +1019,7 @@ app.get("/api/users", async (req, res) => {
     const blockedUsers = await getBlockedUsers();
 
     // Get messages data
-    const messagesData = getMessagesData();
+    const messagesData = await getMessagesData();
 
     // Group messages by user
     const userMessages = {};
@@ -1005,17 +1107,22 @@ function formatRelativeTime(dateString) {
 }
 
 // Settings API endpoints
-app.get("/api/settings", (req, res) => {
-  const settings = getSettings();
-  res.json({ success: true, settings });
+app.get("/api/settings", async (req, res) => {
+  try {
+    const settings = await getSettings();
+    res.json({ success: true, settings });
+  } catch (error) {
+    console.error("Error getting settings:", error);
+    res.status(500).json({ success: false, message: "Error getting settings" });
+  }
 });
 
-app.post("/api/settings/general", (req, res) => {
+app.post("/api/settings/general", async (req, res) => {
   try {
-    const settings = getSettings();
+    const settings = await getSettings();
     settings.general = { ...settings.general, ...req.body };
 
-    if (saveSettings(settings)) {
+    if (await saveSettings(settings)) {
       res.json({ success: true });
     } else {
       res
@@ -1028,12 +1135,12 @@ app.post("/api/settings/general", (req, res) => {
   }
 });
 
-app.post("/api/settings/ai", (req, res) => {
+app.post("/api/settings/ai", async (req, res) => {
   try {
-    const settings = getSettings();
+    const settings = await getSettings();
     settings.ai = { ...settings.ai, ...req.body };
 
-    if (saveSettings(settings)) {
+    if (await saveSettings(settings)) {
       res.json({ success: true });
     } else {
       res
@@ -1046,12 +1153,12 @@ app.post("/api/settings/ai", (req, res) => {
   }
 });
 
-app.post("/api/settings/advanced", (req, res) => {
+app.post("/api/settings/advanced", async (req, res) => {
   try {
-    const settings = getSettings();
+    const settings = await getSettings();
     settings.advanced = { ...settings.advanced, ...req.body };
 
-    if (saveSettings(settings)) {
+    if (await saveSettings(settings)) {
       res.json({ success: true });
     } else {
       res
@@ -1083,10 +1190,10 @@ app.post(
 
       if (blocked) {
         // Block the user
-        result = blockUser(userId, req.adminId);
+        result = await blockUser(userId, req.adminId);
       } else {
         // Unblock the user
-        result = unblockUser(userId, req.adminId);
+        result = await unblockUser(userId, req.adminId);
       }
 
       if (!result.success) {
@@ -1113,7 +1220,7 @@ app.post(
 );
 
 // API endpoint for all messages with pagination
-app.get("/api/messages", (req, res) => {
+app.get("/api/messages", async (req, res) => {
   try {
     // Get page and limit from query parameters
     const page = parseInt(req.query.page) || 1;
@@ -1124,7 +1231,7 @@ app.get("/api/messages", (req, res) => {
     const validLimit = Math.min(Math.max(limit, 10), 100);
 
     // Get messages with pagination
-    const result = getAllMessages(validPage, validLimit);
+    const result = await getAllMessages(validPage, validLimit);
 
     res.json({
       success: true,

@@ -8,6 +8,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { saveMessage, getStats, resetStats } from "./utils/message-storage.js";
 import { emitQRCode, emitReady, emitDisconnected } from "./socket_service.js";
+import { supabaseClient } from "./utils/supabase.js";
 
 // Get the directory name in ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -22,12 +23,37 @@ let activeUsers = new Set();
 let currentQR = null;
 
 // Initialize message count and active users from stored stats
-function initializeStats() {
-  const stats = getStats();
-  messageCount = stats.totalMessages;
+async function initializeStats() {
+  try {
+    // Get stats asynchronously
+    const stats = await getStats();
+    console.log("Initializing stats from database:", stats);
 
-  // We don't need to recreate the activeUsers set here since
-  // we'll use the stored count for display purposes only
+    // Set message count
+    messageCount = stats.totalMessages || 0;
+
+    // Clear and repopulate the activeUsers set
+    activeUsers.clear();
+
+    // If we have active users in the database, add them to the Set
+    if (stats.activeUsers && Array.isArray(stats.activeUsers)) {
+      console.log(
+        `Adding ${stats.activeUsers.length} active users from database`
+      );
+      stats.activeUsers.forEach((userId) => {
+        if (userId) activeUsers.add(userId);
+      });
+    }
+
+    console.log(
+      `Stats initialized: ${messageCount} messages, ${activeUsers.size} active users`
+    );
+  } catch (error) {
+    console.error("Error initializing stats:", error);
+    // Set defaults if there's an error
+    messageCount = 0;
+    activeUsers.clear();
+  }
 }
 
 // Utility function to delete the session folder
@@ -107,8 +133,10 @@ export async function startWhatsAppBot() {
   // Reset QR code
   currentQR = null;
 
-  // Initialize stats from storage
-  initializeStats();
+  // Initialize stats from storage - await it since it's now async
+  await initializeStats();
+
+  console.log(`After initialization: ${activeUsers.size} active users`);
 
   // If client exists but isn't running, it might be in a bad state
   // Destroy it and clean up the session before restarting
@@ -234,11 +262,19 @@ export async function startWhatsAppBot() {
           // Send the response
           await client.sendMessage(msg.from, response.content);
 
-          // Save the message to storage
+          // Save the user message to storage
           saveMessage({
-            user: msg.from,
-            message: msg.body,
-            response: response.content,
+            userId: msg.from,
+            role: "user",
+            content: msg.body,
+            timestamp: new Date().toISOString(),
+          });
+
+          // Save the bot response to storage
+          saveMessage({
+            userId: msg.from,
+            role: "assistant",
+            content: response.content,
             timestamp: new Date().toISOString(),
           });
 
@@ -253,6 +289,22 @@ export async function startWhatsAppBot() {
             console.log("Trying alternative method to send message...");
             const chat = await msg.getChat();
             await chat.sendMessage(response.content);
+
+            // Save the user message to storage
+            saveMessage({
+              userId: msg.from,
+              role: "user",
+              content: msg.body,
+              timestamp: new Date().toISOString(),
+            });
+
+            // Save the bot response to storage
+            saveMessage({
+              userId: msg.from,
+              role: "assistant",
+              content: response.content,
+              timestamp: new Date().toISOString(),
+            });
 
             // Update stats if alternative method works
             messageCount++;
@@ -304,11 +356,19 @@ export async function startWhatsAppBot() {
             // Send the response
             await client.sendMessage(msg.from, response.content);
 
-            // Save the message to storage
+            // Save the user message to storage
             saveMessage({
-              user: msg.from,
-              message: actualMessage,
-              response: response.content,
+              userId: msg.from,
+              role: "user",
+              content: actualMessage,
+              timestamp: new Date().toISOString(),
+            });
+
+            // Save the bot response to storage
+            saveMessage({
+              userId: msg.from,
+              role: "assistant",
+              content: response.content,
               timestamp: new Date().toISOString(),
             });
 
@@ -323,11 +383,19 @@ export async function startWhatsAppBot() {
               const chat = await msg.getChat();
               await chat.sendMessage(response.content);
 
-              // Save the message to storage
+              // Save the user message to storage
               saveMessage({
-                user: msg.from,
-                message: actualMessage,
-                response: response.content,
+                userId: msg.from,
+                role: "user",
+                content: actualMessage,
+                timestamp: new Date().toISOString(),
+              });
+
+              // Save the bot response to storage
+              saveMessage({
+                userId: msg.from,
+                role: "assistant",
+                content: response.content,
                 timestamp: new Date().toISOString(),
               });
 
@@ -435,21 +503,185 @@ export async function stopWhatsAppBot() {
 }
 
 // Function to get the WhatsApp bot status
-export function getWhatsAppStatus() {
-  // Get the latest stats from storage
-  const stats = getStats();
+export async function getWhatsAppStatus() {
+  try {
+    // Get the latest stats from storage - await it since it's async
+    const stats = await getStats();
 
-  // Check if the client is connected
-  const isConnected = isWhatsAppClientConnected();
+    // Check if the client is connected
+    const isConnected = isWhatsAppClientConnected();
 
-  return {
-    isRunning: isRunning && isConnected, // Only consider running if it's connected
-    startTime,
-    totalMessages: stats.totalMessages,
-    activeUsers: stats.activeUsers,
-    qrCode: currentQR,
-    isConnected, // Include the connection status
-  };
+    // Use in-memory stats for immediate feedback
+    const totalMessages = messageCount || stats.totalMessages || 0;
+
+    // Make sure activeUsers is a number, not undefined
+    // IMPORTANT: We're going to prioritize the database stats over in-memory stats
+    // This ensures we show the correct count even if the in-memory Set is empty
+    let activeUserCount = 0;
+
+    // Debug the stats object
+    console.log("DEBUG - stats object:", JSON.stringify(stats));
+    console.log("DEBUG - stats.activeUsers:", stats.activeUsers);
+    console.log(
+      "DEBUG - Array.isArray(stats.activeUsers):",
+      Array.isArray(stats.activeUsers)
+    );
+
+    // IMPORTANT: We now know that stats.activeUsers can be a number directly
+    // Handle all possible cases for activeUsers
+    if (stats && stats.activeUsers) {
+      // Case 1: activeUsers is a number directly
+      if (typeof stats.activeUsers === "number") {
+        activeUserCount = stats.activeUsers;
+        console.log(
+          `Using database stats (number): ${activeUserCount} active users`
+        );
+      }
+      // Case 2: activeUsers is an array
+      else if (
+        Array.isArray(stats.activeUsers) &&
+        stats.activeUsers.length > 0
+      ) {
+        activeUserCount = stats.activeUsers.length;
+        console.log(
+          `Using database stats (array): ${activeUserCount} active users`
+        );
+      }
+      // Case 3: activeUsers is an object
+      else if (typeof stats.activeUsers === "object") {
+        const usersArray = Object.values(stats.activeUsers);
+        activeUserCount = usersArray.length;
+        console.log(
+          `Using database stats (object): ${activeUserCount} active users`
+        );
+      }
+      // Case 4: activeUsers is something else (string, etc.)
+      else {
+        // Try to convert to number
+        const parsedCount = Number(stats.activeUsers);
+        if (!isNaN(parsedCount)) {
+          activeUserCount = parsedCount;
+          console.log(
+            `Using database stats (parsed): ${activeUserCount} active users`
+          );
+        }
+      }
+    }
+
+    // Only fall back to in-memory stats if we still have 0 activeUserCount
+    if (
+      activeUserCount === 0 &&
+      activeUsers &&
+      typeof activeUsers.size === "number"
+    ) {
+      activeUserCount = activeUsers.size;
+      console.log(`Using in-memory stats: ${activeUserCount} active users`);
+    }
+
+    // Final check - if we still have 0 active users but stats shows some, force it
+    if (
+      activeUserCount === 0 &&
+      stats &&
+      stats.activeUsers &&
+      Array.isArray(stats.activeUsers) &&
+      stats.activeUsers.length > 0
+    ) {
+      activeUserCount = stats.activeUsers.length;
+      console.log(`FINAL CHECK: Forcing activeUserCount to ${activeUserCount}`);
+    }
+
+    console.log("WhatsApp status:", {
+      isRunning,
+      isConnected,
+      totalMessages,
+      activeUserCount,
+      activeUsersSize: activeUsers ? activeUsers.size : "undefined",
+      statsActiveUsers:
+        stats && stats.activeUsers ? stats.activeUsers.length : "undefined",
+    });
+
+    // Create the response object
+    const statusResponse = {
+      isRunning: isRunning && isConnected, // Only consider running if it's connected
+      startTime,
+      totalMessages: totalMessages,
+      activeUsers: activeUserCount, // Use the calculated activeUserCount
+      qrCode: currentQR,
+      isConnected, // Include the connection status
+    };
+
+    console.log("Sending status response:", statusResponse);
+
+    return statusResponse;
+  } catch (error) {
+    console.error("Error getting WhatsApp status:", error);
+    // Return default values if there's an error
+    // Try to get stats even in error case
+    let safeActiveUsers = 0;
+    let safeTotalMessages = 0;
+
+    try {
+      // Try to get stats synchronously in the error handler
+      const { data: statsData } = await supabaseClient
+        .from("settings")
+        .select("settings_data")
+        .eq("category", "stats")
+        .single();
+
+      if (statsData && statsData.settings_data) {
+        const stats = statsData.settings_data;
+        console.log("Retrieved stats in error handler:", stats);
+
+        // Use stats from database if available
+        if (stats.activeUsers) {
+          // Handle different types of activeUsers
+          if (typeof stats.activeUsers === "number") {
+            safeActiveUsers = stats.activeUsers;
+            console.log(
+              `Using database stats (number) in error handler: ${safeActiveUsers} active users`
+            );
+          } else if (Array.isArray(stats.activeUsers)) {
+            safeActiveUsers = stats.activeUsers.length;
+            console.log(
+              `Using database stats (array) in error handler: ${safeActiveUsers} active users`
+            );
+          } else if (typeof stats.activeUsers === "object") {
+            safeActiveUsers = Object.values(stats.activeUsers).length;
+            console.log(
+              `Using database stats (object) in error handler: ${safeActiveUsers} active users`
+            );
+          } else {
+            // Try to parse as number
+            const parsedCount = Number(stats.activeUsers);
+            if (!isNaN(parsedCount)) {
+              safeActiveUsers = parsedCount;
+              console.log(
+                `Using database stats (parsed) in error handler: ${safeActiveUsers} active users`
+              );
+            }
+          }
+        }
+
+        safeTotalMessages = stats.totalMessages || 0;
+      }
+    } catch (statsError) {
+      console.error("Error getting stats in error handler:", statsError);
+      // Fall back to in-memory stats
+      if (activeUsers && typeof activeUsers.size === "number") {
+        safeActiveUsers = activeUsers.size;
+      }
+      safeTotalMessages = messageCount || 0;
+    }
+
+    return {
+      isRunning: isRunning && isWhatsAppClientConnected(),
+      startTime,
+      totalMessages: safeTotalMessages,
+      activeUsers: safeActiveUsers,
+      qrCode: currentQR,
+      isConnected: isWhatsAppClientConnected(),
+    };
+  }
 }
 
 // Function to reset the WhatsApp bot stats
@@ -568,12 +800,12 @@ export async function initializeWhatsAppClient() {
       // Store the active user
       activeUsers.add(message.from);
 
-      // Save the message for analytics
+      // Save the user message for analytics
       await saveMessage({
-        from: message.from,
+        userId: message.from,
+        role: "user",
         content: message.body,
-        timestamp: new Date(),
-        direction: "incoming",
+        timestamp: new Date().toISOString(),
       });
 
       // Call the AI agent to process the message
