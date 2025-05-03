@@ -19,6 +19,7 @@ export default function DashboardLayout({
     // Check if user is logged in by looking for user data in localStorage
     const user = localStorage.getItem("user");
     if (!user) {
+      // Redirect to login page without any query parameters
       router.push("/login");
     } else {
       setIsAuthenticated(true);
@@ -49,9 +50,9 @@ export default function DashboardLayout({
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--primary-light)_0%,transparent_60%)] opacity-5"></div>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--accent)_0%,transparent_60%)] opacity-5"></div>
       </div>
-      
+
       {/* Sidebar - hidden on mobile by default */}
-      <div 
+      <div
         className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -61,7 +62,7 @@ export default function DashboardLayout({
 
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm lg:hidden transition-opacity duration-300"
           onClick={() => setSidebarOpen(false)}
         />
@@ -98,4 +99,4 @@ export default function DashboardLayout({
       </div>
     </div>
   );
-} 
+}

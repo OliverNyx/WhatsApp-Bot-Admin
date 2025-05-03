@@ -1,36 +1,10 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { signIn } from "@/lib/auth";
-
-// Create a client component that uses searchParams
-function LoginContent() {
-  const searchParams = useSearchParams();
-
-  // Check if user just registered
-  useEffect(() => {
-    const registered = searchParams.get('registered');
-    if (registered === 'true') {
-      toast.success('Account created! Please check your email for verification and sign in.');
-    }
-  }, [searchParams]);
-
-  // Get redirect URL if any
-  const redirectUrl = searchParams.get('redirect') || '/dashboard';
-
-  return { redirectUrl };
-}
-
-// Loading fallback for Suspense
-function LoginFallback() {
-  return <div className="animate-pulse flex flex-col items-center justify-center p-4">
-    <div className="h-8 w-32 bg-secondary/40 rounded mb-4"></div>
-    <div className="h-4 w-48 bg-secondary/40 rounded"></div>
-  </div>;
-}
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -39,27 +13,19 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  const [redirectUrl, setRedirectUrl] = useState('/dashboard');
 
-  // Use Suspense to handle the searchParams
+  // Always redirect to dashboard after login
+  const redirectUrl = '/dashboard';
+
+  // Check URL parameters on client side
   useEffect(() => {
-    const getSearchParams = async () => {
-      try {
-        const content = await new Promise<{ redirectUrl: string }>((resolve) => {
-          // This is a hack to ensure the Suspense boundary works
-          setTimeout(() => {
-            const { redirectUrl } = (document.getElementById('login-content') as any)?.loginContent || { redirectUrl: '/dashboard' };
-            resolve({ redirectUrl });
-          }, 0);
-        });
+    // Get URL parameters safely on the client side
+    const params = new URLSearchParams(window.location.search);
 
-        setRedirectUrl(content.redirectUrl);
-      } catch (error) {
-        console.error('Error getting search params:', error);
-      }
-    };
-
-    getSearchParams();
+    const registered = params.get('registered');
+    if (registered === 'true') {
+      toast.success('Account created! Please check your email for verification and sign in.');
+    }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,7 +39,7 @@ export default function LoginPage() {
 
       if (result.success) {
         toast.success("Login successful");
-        router.push(redirectUrl); // Using the state variable from Suspense
+        router.push(redirectUrl);
       } else {
         // If Supabase auth fails, try the legacy API
         try {
@@ -97,7 +63,7 @@ export default function LoginPage() {
             document.cookie = `auth-token=${data.token || 'legacy-token'}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
 
             toast.success("Login successful");
-            router.push(redirectUrl); // Using the state variable from Suspense
+            router.push(redirectUrl);
           } else {
             setError(result.error || data.message || "Invalid email or password");
             toast.error(result.error || data.message || "Invalid email or password");
@@ -147,26 +113,6 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background py-12">
-      {/* Hidden div to store the search params data */}
-      <div id="login-content" style={{ display: 'none' }}>
-        <Suspense fallback={<LoginFallback />}>
-          <script
-            type="application/json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                loginContent: (() => {
-                  try {
-                    return LoginContent();
-                  } catch (e) {
-                    return { redirectUrl: '/dashboard' };
-                  }
-                })()
-              })
-            }}
-          />
-        </Suspense>
-      </div>
-
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-primary">WhatsApp Bot</h1>

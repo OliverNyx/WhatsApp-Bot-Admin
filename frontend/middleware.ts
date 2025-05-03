@@ -9,7 +9,13 @@ export async function middleware(req: NextRequest) {
   // Define protected routes that require authentication
   const protectedRoutes = [
     '/dashboard',
-    '/settings',
+    '/dashboard/messages',
+    '/dashboard/chat',
+    '/dashboard/users',
+    '/dashboard/analytics',
+    '/dashboard/settings',
+    '/dashboard/knowledge',
+    '/dashboard/help',
   ];
 
   // Define auth routes (login, signup, etc.)
@@ -50,9 +56,8 @@ export async function middleware(req: NextRequest) {
 
   // If the route is protected and there's no auth, redirect to login
   if (isProtectedRoute && !isLoggedIn) {
-    const redirectUrl = new URL('/login', req.url);
-    redirectUrl.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(redirectUrl);
+    // Just redirect to login without query parameters
+    return NextResponse.redirect(new URL('/login', req.url));
   }
 
   // If the user is logged in and tries to access an auth route, redirect to dashboard
