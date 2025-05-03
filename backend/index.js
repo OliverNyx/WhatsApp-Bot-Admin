@@ -313,9 +313,7 @@ function handleHealthCheck(req, res) {
 // Handler for getting the system prompt
 async function handleGetSystemPrompt(req, res) {
   try {
-    // Check if we should force refresh from the database
-    const forceRefresh = req.query.refresh === "true";
-    const systemPrompt = await getSystemPrompt(forceRefresh);
+    const systemPrompt = await getSystemPrompt();
     res.json({ systemPrompt });
   } catch (error) {
     console.error("Error getting system prompt:", error);
@@ -343,8 +341,8 @@ async function handleUpdateSystemPrompt(req, res) {
 
     // Save the updated settings
     if (await saveSettings(settings)) {
-      // Force refresh the system prompt to update the cache
-      await getSystemPrompt(true);
+      // Get the updated system prompt
+      await getSystemPrompt();
 
       res.json({
         success: true,

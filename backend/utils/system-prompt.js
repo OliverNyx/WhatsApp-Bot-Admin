@@ -1,92 +1,17 @@
 // Import the system prompt from Supabase settings
 import { supabaseClient } from "./supabase.js";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-
-// Get the directory name in ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Path to the cached system prompt file
-const CACHE_FILE_PATH = path.join(
-  __dirname,
-  "../cache/system-prompt-cache.json"
-);
 
 // Default fallback prompt in case of error
 const FALLBACK_PROMPT =
   "You are a helpful WhatsApp assistant. Always be polite, concise, and helpful in your responses. If you don't know something, say so rather than making up information.";
 
-// Ensure cache directory exists
-function ensureCacheDirectory() {
-  const cacheDir = path.join(__dirname, "../cache");
-  if (!fs.existsSync(cacheDir)) {
-    try {
-      fs.mkdirSync(cacheDir, { recursive: true });
-      console.log("Cache directory created:", cacheDir);
-    } catch (error) {
-      console.error("Error creating cache directory:", error);
-    }
-  }
-}
-
-// Save system prompt to cache file
-export function saveSystemPromptToCache(prompt) {
-  try {
-    ensureCacheDirectory();
-
-    const cacheData = {
-      prompt,
-      timestamp: new Date().toISOString(),
-    };
-
-    fs.writeFileSync(CACHE_FILE_PATH, JSON.stringify(cacheData, null, 2));
-    console.log("System prompt saved to cache");
-    return true;
-  } catch (error) {
-    console.error("Error saving system prompt to cache:", error);
-    return false;
-  }
-}
-
-// Read system prompt from cache file
-function readSystemPromptFromCache() {
-  try {
-    if (fs.existsSync(CACHE_FILE_PATH)) {
-      const cacheData = JSON.parse(fs.readFileSync(CACHE_FILE_PATH, "utf8"));
-      console.log(
-        "System prompt loaded from cache (saved at:",
-        cacheData.timestamp,
-        ")"
-      );
-      return cacheData.prompt;
-    }
-    return null;
-  } catch (error) {
-    console.error("Error reading system prompt from cache:", error);
-    return null;
-  }
-}
-
 /**
- * Function to read the system prompt from cache or Supabase settings
- * @param {boolean} forceRefresh - Force refresh from database instead of using cache
+ * Function to read the system prompt from Supabase settings
  * @returns {Promise<string>} Promise resolving to the system prompt
  */
-export async function getSystemPrompt(forceRefresh = false) {
+export async function getSystemPrompt() {
   try {
-    // Try to get the system prompt from cache first (if not forcing refresh)
-    if (!forceRefresh) {
-      const cachedPrompt = readSystemPromptFromCache();
-      if (cachedPrompt) {
-        console.log("Using cached system prompt");
-        return cachedPrompt;
-      }
-      console.log("No cached system prompt found, fetching from database");
-    } else {
-      console.log("Force refreshing system prompt from database");
-    }
+    console.log("Fetching system prompt from Supabase database");
 
     // Get settings from Supabase
     const { data: settingsData, error } = await supabaseClient
@@ -117,10 +42,7 @@ export async function getSystemPrompt(forceRefresh = false) {
         aiSettings.settings_data &&
         aiSettings.settings_data.systemPrompt
       ) {
-        const prompt = aiSettings.settings_data.systemPrompt;
-        // Save to cache
-        saveSystemPromptToCache(prompt);
-        return prompt;
+        return aiSettings.settings_data.systemPrompt;
       }
 
       // If no settings found, return fallback prompt
@@ -156,21 +78,9 @@ export async function getSystemPrompt(forceRefresh = false) {
     // Construct the final system prompt
     const finalSystemPrompt = `You are ${botName}. Respond in ${language}. ${baseSystemPrompt}`;
 
-    // Save to cache
-    saveSystemPromptToCache(finalSystemPrompt);
-
     return finalSystemPrompt;
   } catch (error) {
     console.error("Error reading system prompt from Supabase settings:", error);
-
-    // Try to get from cache as a fallback if there's a database error
-    const cachedPrompt = readSystemPromptFromCache();
-    if (cachedPrompt) {
-      console.log(
-        "Using cached system prompt as fallback after database error"
-      );
-      return cachedPrompt;
-    }
 
     // Return a fallback prompt in case of error
     return FALLBACK_PROMPT;
