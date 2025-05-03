@@ -163,14 +163,6 @@ const defaultSettings = {
     maxHistory: 10,
     debugMode: false,
   },
-  branding: {
-    companyName: "Your Company",
-    companyDescription: "Your company description here...",
-    companyWebsite: "https://yourcompany.com",
-    primaryColor: "#10b981",
-    secondaryColor: "#064e3b",
-    fontFamily: "Inter",
-  },
 };
 
 // Ensure settings file exists
@@ -1068,26 +1060,6 @@ app.post("/api/settings/advanced", (req, res) => {
     }
   } catch (error) {
     console.error("Error saving advanced settings:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// Branding API endpoints
-app.post("/api/branding/company-info", (req, res) => {
-  try {
-    const settings = getSettings();
-    settings.branding = { ...settings.branding, ...req.body };
-
-    if (saveSettings(settings)) {
-      res.json({ success: true });
-    } else {
-      res.status(500).json({
-        success: false,
-        message: "Failed to save company information",
-      });
-    }
-  } catch (error) {
-    console.error("Error saving company information:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
