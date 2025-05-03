@@ -20,8 +20,8 @@ import { runAgent } from "./agent/whatsappAgent.js";
 import { getSystemPrompt } from "./utils/system-prompt.js";
 // Import vector store functions
 import { createVectorStore } from "./vectorstore/create_vector_store.js";
-// Import supabase client
-import { supabaseClient } from "./utils/supabase.js";
+// Import supabase clients
+import { supabaseClient, supabasePublicClient } from "./utils/supabase.js";
 // Import WhatsApp service
 import {
   startWhatsAppBot,
@@ -49,6 +49,12 @@ import {
   createAdmin,
   authenticateAdmin,
 } from "./utils/auth-utils.js";
+// Import Supabase authentication utilities
+import {
+  verifySupabaseToken,
+  authenticateSupabaseUser,
+  authenticateSupabaseAdmin,
+} from "./utils/supabase-auth.js";
 // Import user management functions
 import {
   blockUser,
@@ -633,19 +639,50 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
-    const admin = await verifyCredentials(email, password);
+    // First try Supabase authentication
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-    if (admin) {
-      // Do not send password hash back to client
+    if (error) {
+      console.log(
+        "Supabase auth failed, falling back to legacy auth:",
+        error.message
+      );
+
+      // Fall back to legacy authentication
+      const admin = await verifyCredentials(email, password);
+
+      if (admin) {
+        // Do not send password hash back to client
+        res.json({
+          success: true,
+          message: "Login successful",
+          user: admin,
+        });
+      } else {
+        res.status(401).json({
+          success: false,
+          message: "Invalid email or password",
+        });
+      }
+    } else {
+      // Supabase authentication successful
+      console.log("Supabase auth successful");
+
+      // Return user data
       res.json({
         success: true,
         message: "Login successful",
-        user: admin,
-      });
-    } else {
-      res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+          name: data.user.user_metadata?.name || data.user.email?.split("@")[0],
+          role: data.user.user_metadata?.role || "admin",
+          created_at: data.user.created_at,
+        },
+        token: data.session.access_token,
       });
     }
   } catch (error) {
@@ -707,19 +744,96 @@ app.post("/api/auth/create-admin", async (req, res) => {
       });
     }
 
-    const result = await createAdmin({
-      email,
-      name,
-      password,
-      role: role || "admin",
-    });
+    // First try to create user in Supabase
+    const { data: supabaseData, error: supabaseError } =
+      await supabaseClient.auth.admin.createUser({
+        email,
+        password,
+        user_metadata: {
+          name,
+          role: role || "admin",
+        },
+        email_confirm: true, // Auto-confirm email
+      });
 
-    res.json(result);
+    if (supabaseError) {
+      console.log(
+        "Supabase user creation failed, falling back to legacy method:",
+        supabaseError.message
+      );
+
+      // Fall back to legacy method
+      const result = await createAdmin({
+        email,
+        name,
+        password,
+        role: role || "admin",
+      });
+
+      res.json(result);
+    } else {
+      // Supabase user creation successful
+      console.log("Supabase user created successfully");
+
+      res.json({
+        success: true,
+        message: "Admin created successfully",
+        user: {
+          id: supabaseData.user.id,
+          email: supabaseData.user.email,
+          name: supabaseData.user.user_metadata?.name,
+          role: supabaseData.user.user_metadata?.role || "admin",
+        },
+      });
+    }
   } catch (error) {
     console.error("Create admin error:", error);
     res.status(500).json({
       success: false,
       message: "An error occurred while creating admin",
+    });
+  }
+});
+
+// Signup endpoint for new users
+app.post("/api/auth/signup", async (req, res) => {
+  try {
+    console.log("Signup request received:", req.body);
+    const { email, name, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required",
+      });
+    }
+
+    // Use the createAdmin function from auth-utils.js
+    const result = await createAdmin({
+      email,
+      name: name || email.split("@")[0],
+      password,
+      role: "user", // Default role for new users
+    });
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: result.message || "Failed to create user",
+      });
+    }
+
+    // Return success response
+    res.json({
+      success: true,
+      message: "Signup successful! Your account has been created.",
+      user: result.admin,
+    });
+  } catch (error) {
+    console.error("Signup error:", error);
+    res.status(500).json({
+      success: false,
+      message: "An error occurred during signup",
     });
   }
 });
@@ -1174,7 +1288,7 @@ app.post("/api/settings/advanced", async (req, res) => {
 // API endpoint to block/unblock a user
 app.post(
   "/api/users/:userId/toggle-block",
-  authenticateAdmin,
+  authenticateSupabaseAdmin, // Use Supabase authentication
   async (req, res) => {
     try {
       const { userId } = req.params;

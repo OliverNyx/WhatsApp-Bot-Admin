@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import { signIn } from "@/lib/auth";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -13,32 +14,64 @@ export default function LoginPage() {
   const router = useRouter();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
+  const searchParams = useSearchParams();
+
+  // Check if user just registered
+  useEffect(() => {
+    const registered = searchParams.get('registered');
+    if (registered === 'true') {
+      toast.success('Account created! Please check your email for verification and sign in.');
+    }
+  }, [searchParams]);
+
+  // Get redirect URL if any
+  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${apiUrl}/api/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify({ email, password }),
-        credentials: "include"
-      });
+      // Use our signIn function that handles both Supabase and API auth
+      const result = await signIn(email, password);
 
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        // Store user data in localStorage
-        localStorage.setItem("user", JSON.stringify(data.user));
+      if (result.success) {
         toast.success("Login successful");
-        router.push("/dashboard");
+        router.push(redirectUrl);
       } else {
-        setError(data.message || "Invalid email or password");
-        toast.error(data.message || "Invalid email or password");
+        // If Supabase auth fails, try the legacy API
+        try {
+          const response = await fetch(`${apiUrl}/api/auth/login`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify({ email, password }),
+            credentials: "include"
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            // Store user data in localStorage
+            localStorage.setItem("user", JSON.stringify(data.user));
+
+            // Set auth cookie for middleware
+            document.cookie = `auth-token=${data.token || 'legacy-token'}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax`;
+
+            toast.success("Login successful");
+            router.push(redirectUrl);
+          } else {
+            setError(result.error || data.message || "Invalid email or password");
+            toast.error(result.error || data.message || "Invalid email or password");
+          }
+        } catch (apiError) {
+          console.error("API login error:", apiError);
+          setError(result.error || "Invalid email or password");
+          toast.error(result.error || "Invalid email or password");
+        }
       }
     } catch (err) {
       console.error("Login error:", err);
@@ -144,8 +177,15 @@ export default function LoginPage() {
             >
               {isLoading ? "Signing in..." : "Sign in"}
             </button>
-            
-            <div className="mt-4 text-center">
+
+            <div className="mt-4 text-center text-sm">
+              Don't have an account?{" "}
+              <Link href="/signup" className="text-primary hover:underline">
+                Sign up
+              </Link>
+            </div>
+
+            <div className="mt-2 text-center">
               <button
                 type="button"
                 onClick={createTestUser}
@@ -159,4 +199,4 @@ export default function LoginPage() {
       </div>
     </div>
   );
-} 
+}

@@ -5,7 +5,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { VariantProps, cva } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { ThemeToggle } from "../theme-toggle"
 import {
   MessageSquare,
@@ -18,6 +18,8 @@ import {
   HelpCircle,
   LogOut,
 } from "lucide-react"
+import { logout } from "@/lib/auth"
+import { toast } from "sonner"
 
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
@@ -408,15 +410,22 @@ export function Sidebar() {
       {/* Footer */}
       <div className="border-t border-white/5 p-4 backdrop-blur-sm bg-background/5">
         <div className="flex items-center justify-between">
-          <Link
-            href="/logout"
+          <button
+            onClick={async () => {
+              try {
+                await logout();
+                toast.success("Logged out successfully");
+              } catch (error) {
+                console.error("Logout error:", error);
+              }
+            }}
             className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors duration-200 group"
           >
             <div className="relative h-7 w-7 rounded-full bg-white/5 flex items-center justify-center border border-white/5 group-hover:bg-white/10 group-hover:border-white/10 transition-all duration-200">
               <LogOut className="h-3.5 w-3.5" />
             </div>
             <span>Logout</span>
-          </Link>
+          </button>
           <ThemeToggle />
         </div>
       </div>
