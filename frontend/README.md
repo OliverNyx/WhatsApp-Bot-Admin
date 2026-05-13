@@ -29,8 +29,8 @@ A modern admin dashboard for managing an AI-powered WhatsApp Bot service. Built 
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
-cd whatsapp-bot
+git clone https://github.com/OliverNyx/WhatsApp-Bot-Admin.git
+cd WhatsApp-Bot-Admin
 ```
 
 2. Install dependencies:
@@ -113,4 +113,4 @@ docker run -p 3000:3000 whatsapp-bot-admin
 
 ## Support
 
-For support, email support@whatsappbot.com or open an issue in the GitHub repository.
+For support, open an issue on GitHub at [`OliverNyx/WhatsApp-Bot-Admin`](https://github.com/OliverNyx/WhatsApp-Bot-Admin/issues).

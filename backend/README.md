@@ -24,8 +24,8 @@ A customizable WhatsApp bot with an admin dashboard that can be white-labeled fo
 1. Clone the repository
 
 ```bash
-git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
-cd whatsapp-bot
+git clone https://github.com/OliverNyx/WhatsApp-Bot-Admin.git
+cd WhatsApp-Bot-Admin
 ```
 
 2. Install dependencies

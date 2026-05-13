@@ -47,8 +47,8 @@ This project consists of two main components:
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/RaheesAhmed/WhatsApp-Bot.git
-cd whatsapp-bot
+git clone https://github.com/OliverNyx/WhatsApp-Bot-Admin.git
+cd WhatsApp-Bot-Admin
 ```
 
 2. Set up the backend:
@@ -199,4 +199,4 @@ The frontend is optimized for deployment on Vercel:
 
 ## 🤝 Support
 
-For support, email raheesahmed256@gmail.com or open an issue in the GitHub repository.
+For support, open an issue on GitHub at [`OliverNyx/WhatsApp-Bot-Admin`](https://github.com/OliverNyx/WhatsApp-Bot-Admin/issues).
