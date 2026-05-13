@@ -128,11 +128,23 @@ export async function signIn(email: string, password: string) {
       user: userData,
       session: data.session
     };
-  } catch (error: any) {
-    console.error('Login error:', error);
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Invalid email or password';
+    const isNetworkIssue =
+      msg === 'Failed to fetch' ||
+      msg.includes('fetch') ||
+      msg.includes('NetworkError');
+
+    // Avoid noisy console overlays for expected local-dev Supabase network failures.
+    if (!isNetworkIssue) {
+      console.error('Login error:', error);
+    }
+
     return {
       success: false,
-      error: error.message || 'Invalid email or password'
+      error: isNetworkIssue
+        ? 'Supabase is unreachable. Using backend login fallback.'
+        : msg || 'Invalid email or password'
     };
   }
 }
