@@ -69,7 +69,7 @@ export default function KnowledgePage() {
   const [isError, setIsError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL; 
+  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim();
 
   // Load existing files from the vector store API
   useEffect(() => {
@@ -83,13 +83,27 @@ export default function KnowledgePage() {
     setErrorMessage('');
     
     try {
+      if (!apiUrl) {
+        const msg =
+          "Missing NEXT_PUBLIC_API_URL. Add it to frontend/.env.local (e.g. http://localhost:8000) and restart Next.js.";
+        setIsError(true);
+        setErrorMessage(msg);
+        setUploadedFiles([]);
+        return;
+      }
+
       // Default to page 1 with 50 results
       const searchQuery = search ? `&search=${encodeURIComponent(search)}` : '';
       const response = await fetch(`${apiUrl}/api/admin/vector-store/documents?page=1&limit=50${searchQuery}`);
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `Server error: ${response.status}`);
+        const msg = errorData.error || `Server error: ${response.status}`;
+        setIsError(true);
+        setErrorMessage(msg);
+        setUploadedFiles([]);
+        toast.error(`Error loading documents: ${msg}`);
+        return;
       }
       
       const data = await response.json();
@@ -97,14 +111,28 @@ export default function KnowledgePage() {
       if (data.success) {
         setUploadedFiles(data.documents);
       } else {
-        throw new Error(data.error || 'Failed to fetch documents');
+        const msg = data.error || "Failed to fetch documents";
+        setIsError(true);
+        setErrorMessage(msg);
+        setUploadedFiles([]);
+        toast.error(`Error loading documents: ${msg}`);
       }
     } catch (error) {
-      console.error('Error fetching documents:', error);
+      // Network failures are expected during local dev when backend is down.
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      const isNetworkIssue =
+        errorMsg === "Failed to fetch" ||
+        errorMsg.includes("fetch failed") ||
+        errorMsg.includes("NetworkError");
+      if (!isNetworkIssue) {
+        console.error("Error fetching documents:", error);
+      }
       setIsError(true);
-      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-      setErrorMessage(errorMsg);
-      toast.error(`Error loading documents: ${errorMsg}`);
+      const finalMsg = isNetworkIssue
+        ? "Cannot reach backend API. Start backend on port 8000 and confirm NEXT_PUBLIC_API_URL."
+        : errorMsg;
+      setErrorMessage(finalMsg);
+      toast.error(`Error loading documents: ${finalMsg}`);
       // Set empty array to avoid showing dummy data
       setUploadedFiles([]);
     } finally {
