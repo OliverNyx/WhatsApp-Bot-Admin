@@ -10,7 +10,15 @@ import { supabase, type UserData } from './supabase';
 export async function signUp(email: string, password: string, name?: string) {
   try {
     // Use the backend API for signup
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+
+    if (!apiUrl) {
+      return {
+        success: false,
+        error:
+          'Missing NEXT_PUBLIC_API_URL. Add it to frontend/.env.local (e.g. http://localhost:8000) and restart `npm run dev`.',
+      };
+    }
 
     console.log('Sending signup request to:', `${apiUrl}/api/auth/signup`);
 
@@ -26,19 +34,41 @@ export async function signUp(email: string, password: string, name?: string) {
       }),
     });
 
-    const data = await response.json();
+    let data: Record<string, unknown> = {};
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
+    }
     console.log('Signup response:', data);
 
     if (!response.ok) {
-      throw new Error(data.message || 'Failed to sign up');
+      return {
+        success: false,
+        error:
+          (typeof data.message === 'string' && data.message) ||
+          `Sign up failed (${response.status}). Is the backend running at ${apiUrl}?`,
+      };
     }
+
+    const rawUser = data.user;
+    if (!rawUser || typeof rawUser !== 'object') {
+      return {
+        success: false,
+        error: 'Server returned an unexpected response (no user). Check backend logs.',
+      };
+    }
+    const u = rawUser as Record<string, unknown>;
 
     // Map the admin user to the expected format
     const user = {
-      id: data.user.id,
-      email: data.user.email,
-      name: data.user.name,
-      role: data.user.role || 'user',
+      id: String(u.id ?? ''),
+      email: String(u.email ?? ''),
+      name:
+        (typeof u.name === 'string' && u.name) ||
+        (typeof u.email === 'string' ? u.email.split('@')[0] : '') ||
+        '',
+      role: (typeof u.role === 'string' && u.role) || 'user',
     };
 
     return {
@@ -46,11 +76,17 @@ export async function signUp(email: string, password: string, name?: string) {
       user,
       message: data.message || 'Signup successful! Your account has been created.'
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Signup error:', error);
+    const msg =
+      error instanceof Error ? error.message : 'An error occurred during signup';
+    const hint =
+      msg === 'Failed to fetch'
+        ? ' Cannot reach the API. Start the backend (port 8000) and check NEXT_PUBLIC_API_URL in .env.local.'
+        : '';
     return {
       success: false,
-      error: error.message || 'An error occurred during signup'
+      error: msg + hint,
     };
   }
 }

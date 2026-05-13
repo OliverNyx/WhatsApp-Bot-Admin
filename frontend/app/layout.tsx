@@ -15,9 +15,6 @@ const fontSans = Outfit({
 export const metadata: Metadata = {
   title: "WhatsApp Bot Admin",
   description: "Dashboard for your WhatsApp bot",
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 export default function RootLayout({

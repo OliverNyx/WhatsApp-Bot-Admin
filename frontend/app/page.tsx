@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, MessageSquare, BarChart, Settings, Layers, Zap, Upload, Shield, RefreshCw, Check, Phone } from "lucide-react";
+import { Bot, MessageSquare, BarChart, Settings, Layers, Zap, Upload, Shield, RefreshCw, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { motion } from "framer-motion";
+import { WhatsAppGlyph } from "@/components/icons/whatsapp-glyph";
+import { DashboardPreviewMock } from "@/components/landing/dashboard-preview-mock";
 
 // Define the props type for the social icons
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -77,7 +79,7 @@ export default function Home() {
             <Link href="/dashboard">
                 <Button size="sm" className="hidden sm:flex bg-primary hover:bg-primary-dark text-primary-foreground shadow-md hover:shadow-lg transition-all duration-300">
                 Admin Panel
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <WhatsAppGlyph className="ml-2 h-4 w-4" />
               </Button>
             </Link>
             </motion.div>
@@ -134,7 +136,7 @@ export default function Home() {
                 <Link href="/dashboard">
                   <Button size="lg" className="w-full sm:w-auto bg-primary hover:bg-primary-dark text-primary-foreground shadow-md hover:shadow-lg transition-all duration-300 primary-glow">
                     Get Started
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <WhatsAppGlyph className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/dashboard/chat">
@@ -164,11 +166,7 @@ export default function Home() {
                   <div className="mx-auto text-xs font-medium text-white/70">WhatsApp Bot Dashboard</div>
                 </div>
                 <div className="absolute inset-0 mt-14">
-                  <img
-                    src="/dashboard.png"
-                    alt="WhatsApp Bot Dashboard"
-                    className="w-full h-full object-cover object-top"
-                  />
+                  <DashboardPreviewMock />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
                 </div>
               </div>
@@ -256,6 +254,7 @@ export default function Home() {
                   <div className="mx-auto text-xs font-medium text-white/70">Analytics Dashboard</div>
                 </div>
                 <div className="absolute inset-0 mt-14">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/analytics.png"
                     alt="WhatsApp Bot Analytics Dashboard"
@@ -422,7 +421,7 @@ export default function Home() {
                 <Link href="/dashboard">
                   <Button size="lg" className="bg-primary hover:bg-primary-dark text-primary-foreground shadow-lg hover:shadow-xl transition-all duration-300 primary-glow">
                     Go to Admin Panel
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <WhatsAppGlyph className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </div>

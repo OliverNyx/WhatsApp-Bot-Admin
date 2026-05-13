@@ -1,11 +1,36 @@
 import { createClient } from '@supabase/supabase-js';
 import { type Session } from '@supabase/supabase-js';
 
-// Create a single supabase client for the entire app
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+// createClient throws on empty URL/key. Match backend README placeholders for local dev.
+const DEV_PLACEHOLDER_URL = 'https://your-project.supabase.co';
+const DEV_PLACEHOLDER_ANON = 'your-anon-key';
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
+const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+
+const isProd = process.env.NODE_ENV === 'production';
+const resolvedUrl =
+  supabaseUrl || (!isProd ? DEV_PLACEHOLDER_URL : '');
+const resolvedKey =
+  supabaseAnonKey || (!isProd ? DEV_PLACEHOLDER_ANON : '');
+
+if (!resolvedUrl || !resolvedKey) {
+  throw new Error(
+    'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Add them to frontend/.env.local (same values as SUPABASE_URL and SUPABASE_ANON_KEY in backend/.env).'
+  );
+}
+
+if (
+  (!supabaseUrl || !supabaseAnonKey) &&
+  process.env.NODE_ENV !== 'production'
+) {
+  console.warn(
+    '[WhatsApp-Bot] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY not set; using dev placeholders. Copy real values from backend/.env into frontend/.env.local.'
+  );
+}
+
+// Create a single supabase client for the entire app
+export const supabase = createClient(resolvedUrl, resolvedKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

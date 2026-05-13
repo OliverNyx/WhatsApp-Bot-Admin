@@ -30,6 +30,9 @@ pids
 # Uploaded files
 uploads/
 
+# Local dev admin store (when Supabase placeholders / LOCAL_AUTH_STORE)
+data/local-admins.json
+
 # Vector store data
 vectorstore/data/
 

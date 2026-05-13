@@ -1,6 +1,42 @@
 // Authentication utility functions
 import crypto from "crypto";
 import { supabaseClient } from "./supabase.js";
+import {
+  localAdminCreate,
+  localAdminVerify,
+  localAdminList,
+  localAdminChangePassword,
+} from "./local-admins-store.js";
+
+/**
+ * Use JSON file in backend/data/ when Supabase is not configured (template placeholders),
+ * or when LOCAL_AUTH_STORE=true. Explicit LOCAL_AUTH_STORE=false forces Supabase only.
+ *
+ * Note: do not short-circuit on NODE_ENV=production before the placeholder check — many
+ * local runs use `npm start` with placeholder .env and would otherwise always hit Supabase and fail.
+ */
+function usesLocalAdminStore() {
+  if (process.env.LOCAL_AUTH_STORE === "false" || process.env.LOCAL_AUTH_STORE === "0") {
+    return false;
+  }
+  if (process.env.LOCAL_AUTH_STORE === "true" || process.env.LOCAL_AUTH_STORE === "1") {
+    return true;
+  }
+  const key = (process.env.SUPABASE_SERVICE_KEY || "").trim();
+  const url = (process.env.SUPABASE_URL || "").trim();
+  const placeholder =
+    !key ||
+    key === "your-service-role-key" ||
+    !url ||
+    url.includes("your-project.supabase.co");
+  return placeholder;
+}
+
+function formatDbError(error) {
+  const msg = error?.message || error?.details || String(error);
+  const code = error?.code ? ` (${error.code})` : "";
+  return `${msg}${code}`;
+}
 
 /**
  * Hash a password using SHA-256
@@ -18,6 +54,9 @@ export function hashPassword(password) {
  * @returns {Promise<Object|null>} Promise resolving to admin object if authenticated, null otherwise
  */
 export async function verifyCredentials(email, password) {
+  if (usesLocalAdminStore()) {
+    return localAdminVerify(email, password);
+  }
   try {
     // Get admin from Supabase
     const { data: admin, error } = await supabaseClient
@@ -67,6 +106,9 @@ export async function verifyCredentials(email, password) {
  * @returns {Promise<Object>} Promise resolving to object with success status and message
  */
 export async function changePassword(adminId, currentPassword, newPassword) {
+  if (usesLocalAdminStore()) {
+    return localAdminChangePassword(adminId, currentPassword, newPassword);
+  }
   try {
     // Get admin from Supabase
     const { data: admin, error } = await supabaseClient
@@ -111,6 +153,9 @@ export async function changePassword(adminId, currentPassword, newPassword) {
  * @returns {Promise<Array>} Promise resolving to array of admin objects
  */
 export async function getAdmins() {
+  if (usesLocalAdminStore()) {
+    return localAdminList();
+  }
   try {
     // Get admins from Supabase
     const { data: admins, error } = await supabaseClient
@@ -138,6 +183,9 @@ export async function getAdmins() {
  * @returns {Promise<Object>} Promise resolving to object with success status and message
  */
 export async function createAdmin(adminData) {
+  if (usesLocalAdminStore()) {
+    return localAdminCreate(adminData);
+  }
   try {
     // Check if email already exists
     const { data: existingAdmin, error: checkError } = await supabaseClient
@@ -183,7 +231,15 @@ export async function createAdmin(adminData) {
     };
   } catch (error) {
     console.error("Error creating admin:", error);
-    return { success: false, message: "Error creating admin" };
+    return {
+      success: false,
+      message:
+        process.env.NODE_ENV !== "production"
+          ? `Could not create user in database: ${formatDbError(
+              error
+            )}. Configure Supabase and an admins table, or set LOCAL_AUTH_STORE=true for file-based accounts.`
+          : `Error creating admin: ${formatDbError(error)}`,
+    };
   }
 }
 
