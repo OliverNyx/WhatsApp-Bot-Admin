@@ -32,8 +32,26 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL; 
-  
+  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim();
+
+  const setBotPlaceholderError = (
+    responseId: string,
+    userFacing: string,
+    isError = true
+  ) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === responseId
+          ? {
+              ...msg,
+              content: userFacing,
+              isLoading: false,
+              isError,
+            }
+          : msg
+      )
+    );
+  };
 
   // Automatically scroll to the bottom when messages update
   useEffect(() => {
@@ -72,60 +90,82 @@ export default function ChatPage() {
     
     // Call API to get bot response
     setIsLoading(true);
-    
+    const responseId = `${messageId}-response`;
+
     try {
+      if (!apiUrl) {
+        const msg =
+          "Missing NEXT_PUBLIC_API_URL. Add it to frontend/.env.local (e.g. http://localhost:8000) and restart Next.js.";
+        setBotPlaceholderError(responseId, msg);
+        toast.error(msg);
+        return;
+      }
+
       const response = await fetch(`${apiUrl}/api/cre-agent`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           message: input,
-          threadId: "dashboard-test" 
+          threadId: "dashboard-test",
         }),
       });
-      
+
       if (!response.ok) {
-        throw new Error("Failed to get response from bot");
+        let detail = `HTTP ${response.status}`;
+        try {
+          const errBody = await response.json();
+          if (typeof errBody?.error === "string") detail = errBody.error;
+          else if (typeof errBody?.details === "string") detail = errBody.details;
+          else if (typeof errBody?.message === "string") detail = errBody.message;
+        } catch {
+          /* ignore */
+        }
+        const userMsg = `Could not reach the bot (${detail}). Check that the backend is running and OPENAI_API_KEY is set.`;
+        setBotPlaceholderError(responseId, userMsg);
+        toast.error(userMsg);
+        return;
       }
-      
+
       const data = await response.json();
-      
+
       // Replace the placeholder with the actual bot response
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === `${messageId}-response`
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === responseId
             ? {
                 ...msg,
                 // Extract the actual text content from the response object
-                content: typeof data.response === 'object' && data.response.content 
-                  ? data.response.content 
-                  : typeof data.response === 'string'
-                  ? data.response
-                  : JSON.stringify(data.response),
+                content:
+                  typeof data.response === "object" && data.response?.content
+                    ? data.response.content
+                    : typeof data.response === "string"
+                      ? data.response
+                      : JSON.stringify(data.response),
                 isLoading: false,
               }
             : msg
         )
       );
     } catch (error) {
-      console.error("Error getting bot response:", error);
-      
-      // Update the placeholder with an error message
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === `${messageId}-response`
-            ? {
-                ...msg,
-                content: "Sorry, I encountered an error while processing your request.",
-                isLoading: false,
-                isError: true,
-              }
-            : msg
-        )
-      );
-      
-      toast.error("Failed to get response from the bot");
+      const errorMsg =
+        error instanceof Error ? error.message : "Unknown error";
+      const isNetworkIssue =
+        errorMsg === "Failed to fetch" ||
+        errorMsg.includes("fetch failed") ||
+        errorMsg.includes("NetworkError");
+
+      if (!isNetworkIssue) {
+        console.error("Error getting bot response:", error);
+      }
+
+      const userMsg = isNetworkIssue
+        ? "Cannot reach the backend API. Start the server on port 8000 and confirm NEXT_PUBLIC_API_URL."
+        : "Sorry, I encountered an error while processing your request.";
+
+      setBotPlaceholderError(responseId, userMsg);
+      toast.error(isNetworkIssue ? userMsg : "Failed to get response from the bot");
     } finally {
       setIsLoading(false);
     }
