@@ -2,6 +2,10 @@
 
 A complete AI-powered WhatsApp chatbot solution with an admin dashboard for management and analytics. This platform enables businesses to automate customer support, provide instant responses, and learn from interactions.
 
+## 📸 Dashboard preview
+
+![WhatsApp Bot Admin Dashboard](frontend/public/dashboard.png)
+
 ## 🚀 System Architecture
 
 This project consists of two main components:
